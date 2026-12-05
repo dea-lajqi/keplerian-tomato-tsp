@@ -193,7 +193,7 @@ def components(arcs, selected):
     return groups
 
 
-def nondominated_events(events,threshold,cap):
+def nondominated_events(events,threshold,cap,release=arrival):
     """Remove events that leave earlier and arrive later on the same arc."""
     by_pair=defaultdict(set)
     for l in events:
@@ -202,9 +202,9 @@ def nondominated_events(events,threshold,cap):
     filtered=[]
     for group in by_pair.values():
         best=[math.inf,math.inf]
-        for l in sorted(group,key=lambda x:(-x[2],arrival(x),x[4]>threshold)):
+        for l in sorted(group,key=lambda x:(-x[2],release(x),x[4]>threshold)):
             cost=int(l[4]>threshold)
-            finish=arrival(l)
+            finish=release(l)
             if finish>=min(best[:cost+1]):
                 continue
             filtered.append(l)
@@ -278,16 +278,19 @@ def clock_labels(udp,path,real,synthetic,cap):
 
 
 def event_mip(udp, events, upper, seconds, weight=0., forbid=None, diversity=0,
-              flight_primary=False, price_lp=False, artificial=(), forced_exception=None):
+              flight_primary=False, price_lp=False, artificial=(), forced_exception=None,
+              release=arrival):
     """Choose actual transfer epochs. Positive flight times exclude subtours."""
     n=udp.n_tomatoes
     genuine=set(events)
     synthetic=set(artificial)-genuine
-    kept=nondominated_events(genuine,udp.dv_threshold,upper)
+    kept=nondominated_events(genuine,udp.dv_threshold,upper,release)
     arcs=sorted(set(kept)|{leg for leg in synthetic if arrival(leg)<=upper+1e-6})
     arcs.extend((n,i,0.,0.,0.) for i in range(n))
     arcs.extend((i,n,upper,0.,0.) for i in range(n))
     count=len(arcs)
+    releases=[release(arc) for arc in arcs]
+    clock_slack=1e-6 if release is arrival else 0.
     rows=Rows()
     out,ins=add_degrees(rows,arcs,n)
     exception_row=len(rows.lower)
@@ -303,8 +306,8 @@ def event_mip(udp, events, upper, seconds, weight=0., forbid=None, diversity=0,
     chrono,goals,cdfs={}, {}, defaultdict(list)
     for i in range(n):
         chrono[i]=len(rows.lower)
-        rows.add([*((k,arcs[k][2]) for k in out[i]),*((k,-arrival(arcs[k])) for k in ins[i])],
-                 lower=-1e-6)
+        rows.add([*((k,arcs[k][2]) for k in out[i]),*((k,-releases[k]) for k in ins[i])],
+                 lower=-clock_slack)
         goals[i]=len(rows.lower)
         rows.add([(count,1),*((k,-arrival(arcs[k])) for k in ins[i])],lower=0.)
         # Cumulative compatibility cuts greatly tighten the LP when incoming
@@ -315,7 +318,7 @@ def event_mip(udp, events, upper, seconds, weight=0., forbid=None, diversity=0,
         for t in ticks:
             cdfs[i].append((t,len(rows.lower)))
             rows.add([*((k,1) for k in out[i] if arcs[k][2]<=t),
-                      *((k,-1) for k in ins[i] if arrival(arcs[k])<=t+1e-6)],upper=0.)
+                      *((k,-1) for k in ins[i] if releases[k]<=t+clock_slack)],upper=0.)
     c=(np.array([l[3] for l in arcs]+[1e-4]) if flight_primary else
        np.array([weight*l[3] for l in arcs]+[1.]))
     if synthetic:
