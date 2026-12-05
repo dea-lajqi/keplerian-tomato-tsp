@@ -1,0 +1,11 @@
+
+name: kttsp
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11.18
+  - pykep=2.6.4
+  - numpy=2.3.5
+  - scipy=1.17.1
+  - pygmo=2.20.0
+  - networkx=3.6.1
