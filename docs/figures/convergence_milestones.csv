@@ -1,0 +1,27 @@
+instance,milestone,mission_days,source,stored_strict_audit
+easy,1,116.117,historical,not established
+easy,2,111.765,historical,not established
+easy,3,111.7560152330018,packaged,true
+medium,1,200.89156071,historical,not established
+medium,2,199.68883986,historical,not established
+medium,3,193.74569102,historical,not established
+medium,4,192.35230654,historical,not established
+medium,5,188.15474328,historical,not established
+medium,6,182.96690608,historical,not established
+medium,7,182.25426733,historical,not established
+medium,8,174.87920159,historical,not established
+medium,9,174.0263551,historical,not established
+medium,10,173.79034124,historical,not established
+medium,11,173.09496887,historical,not established
+medium,12,173.01855038,historical,not established
+medium,13,172.99857259,historical,not established
+medium,14,172.88785078,historical,not established
+medium,15,172.82459044625494,packaged,true
+hard,1,528.2505,historical,not established
+hard,2,390.7405,historical,not established
+hard,3,370.746,historical,not established
+hard,4,354.39034872,historical,not established
+hard,5,350.2165,historical,not established
+hard,6,314.45984441,historical,not established
+hard,7,313.888,historical,not established
+hard,8,313.8827827412741,packaged,not established
