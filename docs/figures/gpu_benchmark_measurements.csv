@@ -1,0 +1,9 @@
+benchmark,instance_or_campaign,device,candidate_trials,elapsed_seconds,unresolved_trials,trials_per_second
+geometry_screening,Easy,CPU,536250,0.074071,,7239675.446531031
+geometry_screening,Easy,GPU,536250,0.056501,,9490982.460487425
+geometry_screening,Medium,CPU,536250,0.070326,,7625202.627762136
+geometry_screening,Medium,GPU,536250,0.055872,,9597830.756013745
+coarse_lambert,Easy global,Tesla T4 0,456179889,220.79396161900007,3458,2066088.6088324264
+coarse_lambert,Easy global,Tesla T4 1,453479266,217.91316857599998,3376,2081009.0044734648
+coarse_lambert,Medium pilot,Tesla T4 0,76400984,36.16891924899983,2265,2112338.0401285477
+coarse_lambert,Medium pilot,Tesla T4 1,76277140,36.09155652700019,2188,2113434.4799714265
