@@ -374,6 +374,8 @@ Subsystem for Linux (WSL).
 | SciPy      | 1.17.1  |
 | PyGMO      | 2.20.0  |
 | NetworkX   | 3.6.1   |
+| Matplotlib | 3.11.2  |
+| Plotly     | 7.2.0   |
 
 Create and activate the Conda environment:
 
@@ -389,7 +391,7 @@ PyKEP 2.6.4 is required by the current evaluator integration.
 
 The optional experimental C++ DP scripts also require a C++17 compiler
 (`g++`). The GPU experiments require a compatible CUDA environment and
-CuPy/Numba. CP-SAT experiments use OR-Tools. These optional requirements
+CuPy/Numba. CP-SAT experiments use OR-Tools 9.15.6755. These optional requirements
 are separate from the core saved-solution validation environment.
 
 ## 9. Running the Project
@@ -397,37 +399,37 @@ are separate from the core saved-solution validation environment.
 ### Validate All Solutions
 
 ```bash
-python main_submission.py --instance all --mode validate --require-strict
+python main.py --instance all --mode validate --require-strict
 ```
 
 ### Validate Easy
 
 ```bash
-python main_submission.py --instance easy --mode validate --require-strict
+python main.py --instance easy --mode validate --require-strict
 ```
 
 ### Validate Medium
 
 ```bash
-python main_submission.py --instance medium --mode validate --require-strict
+python main.py --instance medium --mode validate --require-strict
 ```
 
 ### Validate Hard
 
 ```bash
-python main_submission.py --instance hard --mode validate --require-strict
+python main.py --instance hard --mode validate --require-strict
 ```
 
 ### Run Easy Optimization Demo
 
 ```bash
-python main_submission.py --instance easy --mode demo --seconds 20
+python main.py --instance easy --mode demo --seconds 20
 ```
 
 ### Run Medium Optimization
 
 ```bash
-python main_submission.py --instance medium --mode optimize --seconds 60
+python main.py --instance medium --mode optimize --seconds 60
 ```
 
 These optimization modes perform actual bounded timing searches
@@ -440,10 +442,28 @@ The Hard instance currently supports validation through the main
 launcher. Its optimization routines are provided separately in the
 `hard_solver/` package.
 
+### Advanced Optimization
+
+Easy: sampled-event dynamic programming.
+
+    python main.py --instance easy --mode optimize --method advanced --seconds 120 --bank path/to/compact_bank.npz --out path/to/new_run
+
+This method requires a compatible precomputed transfer
+bank and a C++17 compiler.
+
+Medium: global beam search.
+
+    python main.py --instance medium --mode optimize --method advanced --seconds 120 --out path/to/new_run
+
+Advanced searches preserve the packaged solutions.
+Time budgets are search limits, not guaranteed total
+execution times. Neither method guarantees a new
+record or continuous global optimality.
+
 ### Validate a Custom Solution
 
 ```bash
-python main_submission.py --instance medium --mode validate \
+python main.py --instance medium --mode validate \
     --solution path/to/solution.json --require-strict
 ```
 ## Visual Results
@@ -482,6 +502,54 @@ the actual Lambert transfer trajectories.
 
 #### Hard — 1051 Targets
 ![Hard Orbital Visualization](docs/figures/hard_orbits_3d.png)
+
+### Interactive 3D Mission Visualization
+
+Rotate, zoom, inspect targets and animate mission progress.
+
+| Instance | Targets | Interactive visualization |
+|---|---:|---|
+| Easy | 49 | [Open HTML](docs/figures/easy_orbits_3d.html) |
+| Medium | 181 | [Open HTML](docs/figures/medium_orbits_3d.html) |
+| Hard | 1051 | [Open HTML](docs/figures/hard_orbits_3d.html) |
+
+Download the HTML files and open them in a browser.
+The visualizations support offline viewing.
+
+The animation shows scheduled rendezvous events,
+not physical Lambert transfer trajectories.
+
+### Optimization Convergence
+
+The following figures illustrate the improvement in mission
+duration across documented optimization milestones.
+
+#### Easy
+![Easy Convergence](docs/figures/easy_convergence.png)
+
+#### Medium
+![Medium Convergence](docs/figures/medium_convergence.png)
+
+#### Hard
+![Hard Convergence](docs/figures/hard_convergence.png)
+
+### CPU and GPU Performance Analysis
+
+The GPU implementation accelerates geometric transfer screening
+and enables large-scale parallel Lambert transfer evaluation.
+
+![CPU vs GPU Screening](docs/figures/cpu_gpu_screening.png)
+
+The matched geometric screening benchmark achieved speedups
+of approximately 1.31x for Easy and 1.26x for Medium.
+
+![GPU Lambert Throughput](docs/figures/gpu_lambert_throughput.png)
+
+The dual NVIDIA Tesla T4 implementation processed over
+909 million coarse Lambert trials during the global Easy campaign.
+
+The geometric screening speedup should not be interpreted
+as the speedup of the complete Lambert solver.
 
 
 ## 10. Project Structure
