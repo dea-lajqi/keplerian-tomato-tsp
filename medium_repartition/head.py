@@ -76,12 +76,8 @@ class Head(SeamDP):
         self.state["starts"]={str(b):arrival(chain[-1]) for b,chain in start_nodes.items()}
         if self.args.compile_seconds > 0:
             self.compile(group,release,horizon,min(self.stop-65.,time.monotonic()+self.args.compile_seconds))
-        for folder in self.args.terminal_extra:
-            for file in folder.glob("terminal_*.json"):
-                data=json.loads(file.read_text())
-                self.tail_options[data["deadline"]]={
-                    int(n):(x["latest"],tuple(map(tuple,x["tail"])))
-                    for n,x in data["windows"].items()}
+        self.load_terminals(file for folder in self.args.terminal_extra
+                            for file in folder.glob("terminal_*.json"))
         rows={(a,b):pareto(l for l in self.bank[a,b] if l[-1]<=self.normal)
               for a,b in permutations(group,2)}
         deps={k:tuple(l[2] for l in v) for k,v in rows.items()}
@@ -114,6 +110,10 @@ class Head(SeamDP):
                                 gap=arrival(leg)-clock
                                 if best_gap is None or gap<best_gap:
                                     best_gap=gap
+                                report_gap = getattr(self, "report_gap", None)
+                                if report_gap is not None and gap > 1e-9:
+                                    report_gap((*chain, leg, *tail), deadline, gap,
+                                               len(chain), clock)
                                 if gap<=1e-9:
                                     self.keep((*chain,leg,*tail),deadline,self.args.core_step,4)
                     result={"status":"done","latest_core_ready":max(t[0] for t in end.values()),

@@ -66,11 +66,7 @@ class Repartition(Surgery):
         terminal_files=[*args.terminals.glob("terminal_*.json")]
         for folder in args.terminal_extra:
             terminal_files.extend(folder.glob("terminal_*.json"))
-        for f in terminal_files:
-            info=json.loads(f.read_text())
-            self.tail_options[info["deadline"]] = {
-                int(node): (row["latest"],tuple(map(tuple,row["tail"])))
-                for node,row in info["windows"].items()}
+        self.load_terminals(terminal_files)
         incumbent_tail=tuple(self.legs[161:])
         self.tail_options[182.2542] = self.tail_options.get(182.2543,{}).copy()
         self.tail_options[183.1]=self.tail_options[182.2542].copy()
@@ -79,6 +75,15 @@ class Repartition(Surgery):
             self.tail_options[183.1][a]=(incumbent_tail[0][2],incumbent_tail)
         self.grids = {}
         self.tested = {it["id"] for it in self.state["proposals"]}
+
+    def load_terminals(self, files):
+        for file in files:
+            info=json.loads(file.read_text())
+            options=self.tail_options.setdefault(info["deadline"], {})
+            for node,row in info["windows"].items():
+                marker=int(node)
+                if marker not in options or row["latest"]>options[marker][0]:
+                    options[marker]=(row["latest"],tuple(map(tuple,row["tail"])))
 
     def split(self, path):
         pieces=[]
@@ -512,7 +517,7 @@ class Repartition(Surgery):
         self.checkpoint()
 
 
-if __name__=="__main__":
+def parser():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--seed-record",type=Path,required=True)
     p.add_argument("--directory",type=Path,required=True)
@@ -532,4 +537,8 @@ if __name__=="__main__":
     p.add_argument("--operators",nargs="+",choices=("move","balance","cluster","seam","endpoint"),
                    default=("move","balance","cluster","seam"))
     p.set_defaults(mode="high_repartition",beam=None,goal=180.,phase=None,baseline_record=None)
-    Repartition(p.parse_args()).run()
+    return p
+
+
+if __name__=="__main__":
+    Repartition(parser().parse_args()).run()
