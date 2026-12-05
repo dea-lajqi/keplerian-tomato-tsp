@@ -9,3 +9,5 @@ dependencies:
   - scipy=1.17.1
   - pygmo=2.20.0
   - networkx=3.6.1
+  - matplotlib
+  - plotly
