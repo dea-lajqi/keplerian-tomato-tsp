@@ -57,7 +57,8 @@ def points(elements, ecc):
 
 def read_record(path, n):
     raw = json.loads(path.read_text(encoding='utf-8'))
-    sol = raw.get('solution', raw.get('sol', raw))
+    from main import decode
+    sol = decode(raw, n)
     route = np.asarray(sol.get('path', raw.get('path')))
     if route.shape != (n,) or route.dtype.kind not in 'iu' or not np.array_equal(np.sort(route), np.arange(n)):
         raise ValueError(f'Invalid path: {path}')
@@ -97,6 +98,242 @@ def render(name, elements, positions, epochs, out, max_orbits):
     print('SAVED',path,flush=True)
 
 
+
+def render_interactive(name, elements, positions, epochs, route, out, max_orbits):
+    import plotly.graph_objects as go
+
+    n = len(elements)
+    order = np.argsort(elements[:, 2], kind="stable")
+    selected = order[np.linspace(
+        0, n-1, min(n, max_orbits), dtype=int
+    )]
+
+    theta = np.linspace(0, 2*np.pi, 181)
+    curves = points(elements[selected, None, :], theta[None, :])
+
+    fig = go.Figure()
+
+    x, y, z = [], [], []
+    for curve in curves:
+        x.extend(curve[:, 0].tolist() + [None])
+        y.extend(curve[:, 1].tolist() + [None])
+        z.extend(curve[:, 2].tolist() + [None])
+
+    fig.add_trace(go.Scatter3d(
+        x=x, y=y, z=z,
+        mode="lines",
+        line=dict(color="#94a3b8", width=1),
+        opacity=0.25,
+        name=f"Target orbits ({len(selected)}/{n})",
+        hoverinfo="skip"
+    ))
+
+    u, v = np.meshgrid(
+        np.linspace(0, 2*np.pi, 60),
+        np.linspace(0, np.pi, 30)
+    )
+
+    fig.add_trace(go.Surface(
+        x=R_MOON*np.cos(u)*np.sin(v),
+        y=R_MOON*np.sin(u)*np.sin(v),
+        z=R_MOON*np.cos(v),
+        colorscale=[[0, "#a1a1aa"], [1, "#a1a1aa"]],
+        showscale=False,
+        opacity=0.95,
+        name="Moon",
+        hoverinfo="skip"
+    ))
+
+    fig.add_trace(go.Scatter3d(
+        x=positions[:, 0],
+        y=positions[:, 1],
+        z=positions[:, 2],
+        mode="lines",
+        line=dict(color="#64748b", width=2, dash="dash"),
+        name="Visit order (schematic)",
+        hoverinfo="skip"
+    ))
+
+    fig.add_trace(go.Scatter3d(
+        x=positions[:, 0],
+        y=positions[:, 1],
+        z=positions[:, 2],
+        mode="markers",
+        marker=dict(
+            size=5 if n < 100 else 3,
+            color=epochs,
+            colorscale="Viridis",
+            showscale=True,
+            colorbar=dict(title="Day")
+        ),
+        customdata=np.column_stack((route, np.arange(1, n+1))),
+        hovertemplate=(
+            "Target: %{customdata[0]:.0f}<br>"
+            "Visit: %{customdata[1]:.0f}<br>"
+            "Day: %{marker.color:.6f}<br>"
+            "X: %{x:.2f} km<br>"
+            "Y: %{y:.2f} km<br>"
+            "Z: %{z:.2f} km<extra></extra>"
+        ),
+        name="Rendezvous"
+    ))
+
+    for i, label, color in [
+        (0, "Start", "#22c55e"),
+        (-1, "Finish", "#ef4444")
+    ]:
+        fig.add_trace(go.Scatter3d(
+            x=[positions[i, 0]],
+            y=[positions[i, 1]],
+            z=[positions[i, 2]],
+            mode="markers",
+            marker=dict(size=8, color=color, symbol="diamond"),
+            name=label
+        ))
+
+    radius = float(np.max(elements[:, 0] *
+                           (1 + elements[:, 1])) / 1000) * 1.05
+
+    fig.update_layout(
+        title=f"KTTSP | {name.title()} | {n:,} targets | "
+              f"{epochs[-1]:.6f} days",
+        template="plotly_dark",
+        scene=dict(
+            xaxis=dict(title="X (km)", range=[-radius, radius]),
+            yaxis=dict(title="Y (km)", range=[-radius, radius]),
+            zaxis=dict(title="Z (km)", range=[-radius, radius]),
+            aspectmode="cube"
+        ),
+        margin=dict(l=0, r=0, t=65, b=50),
+        annotations=[dict(
+            text="Moon-centered inertial coordinates. "
+                 "Dashed connections are schematic, not Lambert trajectories.",
+            x=0.5, y=0, xref="paper", yref="paper",
+            showarrow=False
+        )]
+    )
+
+
+    # Animate mission progress using actual rendezvous epochs.
+    frame_times = np.linspace(0, epochs[-1], 101)
+    frames = []
+
+    fig.data[3].marker.cmin = 0
+    fig.data[3].marker.cmax = float(epochs[-1])
+
+    fig.add_trace(go.Scatter3d(
+        x=[], y=[], z=[],
+        mode="markers",
+        marker=dict(size=9, color="#facc15"),
+        name="Latest rendezvous"
+    ))
+
+    for i, day in enumerate(frame_times):
+        k = int(np.searchsorted(epochs, day, side="right"))
+        visited = positions[:k]
+        latest = positions[k-1:k] if k else positions[:0]
+
+        frames.append(go.Frame(
+            name=str(i),
+            traces=[2, 3, 6],
+            data=[
+                go.Scatter3d(
+                    x=visited[:, 0],
+                    y=visited[:, 1],
+                    z=visited[:, 2]
+                ),
+                go.Scatter3d(
+                    x=visited[:, 0],
+                    y=visited[:, 1],
+                    z=visited[:, 2],
+                    marker=dict(color=epochs[:k]),
+                    customdata=np.column_stack(
+                        (route[:k], np.arange(1, k+1))
+                    )
+                ),
+                go.Scatter3d(
+                    x=latest[:, 0],
+                    y=latest[:, 1],
+                    z=latest[:, 2]
+                )
+            ],
+            layout=go.Layout(
+                title_text=(
+                    f"KTTSP | {name.title()} | "
+                    f"Day {day:.2f} | "
+                    f"Visited {k}/{n}"
+                )
+            )
+        ))
+
+    fig.frames = frames
+
+    for index, trace in zip(frames[0].traces, frames[0].data):
+        fig.data[index].update(trace.to_plotly_json())
+
+    fig.update_layout(
+        title_text=frames[0].layout.title.text,
+        uirevision="mission-camera",
+        margin=dict(l=0, r=0, t=110, b=120),
+        updatemenus=[dict(
+            type="buttons",
+            direction="left",
+            x=0, y=1.08,
+            buttons=[
+                dict(
+                    label="Play",
+                    method="animate",
+                    args=[None, dict(
+                        frame=dict(duration=100, redraw=True),
+                        transition=dict(duration=0),
+                        fromcurrent=False
+                    )]
+                ),
+                dict(
+                    label="Pause",
+                    method="animate",
+                    args=[[None], dict(
+                        mode="immediate",
+                        frame=dict(duration=0, redraw=False),
+                        transition=dict(duration=0)
+                    )]
+                ),
+                dict(
+                    label="Reset",
+                    method="animate",
+                    args=[["0"], dict(
+                        mode="immediate",
+                        frame=dict(duration=0, redraw=True),
+                        transition=dict(duration=0)
+                    )]
+                )
+            ]
+        )],
+        sliders=[dict(
+            active=0,
+            currentvalue=dict(prefix="Mission day: "),
+            steps=[
+                dict(
+                    label=f"{day:.1f}",
+                    method="animate",
+                    args=[[str(i)], dict(
+                        mode="immediate",
+                        frame=dict(duration=0, redraw=True),
+                        transition=dict(duration=0)
+                    )]
+                )
+                for i, day in enumerate(frame_times)
+            ]
+        )]
+    )
+
+    fig.layout.annotations[0].y = -0.18
+
+    target = out / f"{name}_orbits_3d.html"
+    fig.write_html(str(target), include_plotlyjs=True, auto_open=False)
+    print("SAVED", target, flush=True)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--data',type=Path,default=Path('data/spoc4/kttsp/problems'))
@@ -104,6 +341,7 @@ def main():
     p.add_argument('--out',type=Path,default=Path('docs/figures'))
     p.add_argument('--instances',nargs='+',choices=list(SIZES),default=list(SIZES))
     p.add_argument('--max-orbits',type=int,default=100)
+    p.add_argument("--interactive", action="store_true")
     args=p.parse_args()
     if args.max_orbits<1: p.error('--max-orbits must be positive')
     args.out.mkdir(parents=True,exist_ok=True)
@@ -120,5 +358,7 @@ def main():
         if np.max(np.abs(ecc-e[:,1]*np.sin(ecc)-mean))>1e-10: raise RuntimeError('Kepler solve did not converge')
         pos=points(e,ecc)
         render(name,elements,pos,epochs,args.out,args.max_orbits)
+        if args.interactive:
+            render_interactive(name,elements,pos,epochs,route,args.out,args.max_orbits)
 
 if __name__=='__main__': main()
