@@ -180,6 +180,56 @@ def search(args):
     return 0
 
 
+
+def advanced_search(args):
+    import subprocess
+
+    if args.mode != "optimize":
+        raise ValueError("Advanced search requires optimize mode")
+
+    if args.out is None:
+        raise ValueError("Advanced search requires --out")
+
+    out = args.out.resolve()
+    if out.exists():
+        raise ValueError("Choose a new output path to preserve previous runs")
+
+    seed = (args.solution or
+            ROOT / "solutions" / f"{args.instance}.json").resolve()
+
+    if not seed.is_file():
+        raise ValueError(f"Missing seed: {seed}")
+
+    if args.instance == "easy":
+        if args.bank is None or not args.bank.is_file():
+            raise ValueError("Easy advanced search requires a valid --bank")
+
+        command = [
+            sys.executable, "-B", "-u",
+            str(ROOT / "easy_exact_global.py"),
+            "--bank", str(args.bank.resolve()),
+            "--seed", str(seed),
+            "--out", str(out),
+            "--seconds", str(args.seconds),
+            "--sparse"
+        ]
+
+    elif args.instance == "medium":
+        command = [
+            sys.executable, "-B", "-u",
+            str(ROOT / "medium_global_beam.py"),
+            "--seed", str(seed),
+            "--out", str(out),
+            "--seconds", str(args.seconds),
+            "--trial-seconds", str(args.seconds),
+            "--random-seed", str(args.rng_seed)
+        ]
+
+    else:
+        raise ValueError("Hard remains read-only")
+
+    return subprocess.run(command, cwd=ROOT).returncode
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--instance',choices=['all',*SPECS],default='all')
@@ -189,6 +239,8 @@ def main(argv=None):
     parser.add_argument('--out',type=Path,help='Directory for NEW records only')
     parser.add_argument('--rng-seed',type=int,default=42)
     parser.add_argument('--require-strict',action='store_true',help='Return failure for any strict deviation during validation')
+    parser.add_argument("--method", choices=["local", "advanced"], default="local")
+    parser.add_argument("--bank", type=Path, help="Transfer bank for advanced Easy search")
     args=parser.parse_args(argv)
     if args.instance=='all' and args.solution:
         parser.error('--solution requires one instance')
@@ -198,7 +250,7 @@ def main(argv=None):
         if not math.isfinite(args.seconds) or args.seconds<=0:
             parser.error('--seconds must be positive and finite')
         try:
-            return search(args)
+            return advanced_search(args) if args.method == "advanced" else search(args)
         except (ImportError,OSError,ValueError,RuntimeError) as e:
             print(f'ERROR: {type(e).__name__}: {e}',file=sys.stderr);return 1
     failed=False
