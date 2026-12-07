@@ -5,6 +5,7 @@ Per-device counts/timings are from the Dec 5 Kaggle campaign logs.
 """
 import argparse
 import csv
+import json
 from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
@@ -21,7 +22,10 @@ LAMBERT = [('Easy global', 0, 456179889, 220.79396161900007, 3458),
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, default=Path('docs/figures'))
-    out = parser.parse_args().out
+    parser.add_argument('--benchmark', type=Path, default=Path('medium_ordered_merge/kaggle-benchmark-results/benchmark.json'))
+    args = parser.parse_args()
+    out = args.out
+    measured = json.loads(args.benchmark.read_text()) if args.benchmark.is_file() else None
     out.mkdir(parents=True, exist_ok=True)
     fig, ax = plt.subplots(figsize=(8.5, 4.8), layout='constrained')
     x = list(range(len(GEOMETRY)))
@@ -50,6 +54,21 @@ def main():
     ax.set_xlabel('Logged trial counts include unresolved cases; no matched CPU Lambert benchmark')
     fig.savefig(out/'gpu_lambert_throughput.png',dpi=180)
     plt.close(fig)
+    if measured is not None:
+        devices = measured['devices']
+        rates = [d['evaluations']/d['seconds']/1e6 for d in devices]
+        fig, ax = plt.subplots(figsize=(8.5,4.8), layout='constrained')
+        bars = ax.bar([f"{d['model']} — GPU {d['id']}" for d in devices], rates)
+        ax.bar_label(bars, fmt='%.3f', padding=4)
+        ax.set(ylabel='Million evaluations / device-second',
+               title='December 7 — numerical Lambert benchmark', ylim=(0,max(rates)*1.25))
+        ax.grid(axis='y', alpha=.2)
+        ax.set_xlabel(f'Sum of per-device rates: {sum(rates):.3f} M/s; compile-inclusive wall time: {measured["wall_including_compile_seconds"]:.3f} s\nSeparate workload; not a matched CPU/GPU speedup or a mission optimization run', fontsize=9)
+        fig.savefig(out/'gpu_lambert_dec7_benchmark.png',dpi=180)
+        plt.close(fig)
+        print(f'Numerical Lambert benchmark: sum of per-device rates {sum(rates):.6f} M/s')
+    else:
+        print(f'Optional latest benchmark unavailable: {args.benchmark}')
     with (out/'gpu_benchmark_measurements.csv').open('w',newline='',encoding='utf-8') as f:
         w=csv.writer(f)
         w.writerow(['benchmark','instance_or_campaign','device','candidate_trials','elapsed_seconds','unresolved_trials','trials_per_second'])
@@ -58,6 +77,9 @@ def main():
                 w.writerow(['geometry_screening',name,device,n,t,'',n/t])
         for name,dev,n,t,unresolved in LAMBERT:
             w.writerow(['coarse_lambert',name,f'Tesla T4 {dev}',n,t,unresolved,n/t])
+        if measured is not None:
+            for d in measured['devices']:
+                w.writerow(['numerical_lambert_dec7','Medium benchmark',f"{d['model']} {d['id']}",d['evaluations'],d['seconds'],'',d['evaluations']/d['seconds']])
     for name,n,cpu,gpu in GEOMETRY:
         print(f'{name}: geometry speedup {cpu/gpu:.3f}x')
     for name in campaigns:

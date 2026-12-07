@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Generate README figures from packaged KTTSP records, without optimization."""
+"""Generate README figures from officially re-audited KTTSP records, without optimization."""
 import argparse
 import json
+import hashlib
 from pathlib import Path
 
 import matplotlib
@@ -13,27 +14,23 @@ SIZES = {'easy': 49, 'medium': 181, 'hard': 1051}
 
 
 def read_solution(path, name):
-    raw = json.loads(path.read_text(encoding='utf-8'))
-    sol = raw.get('solution', raw.get('sol', raw))
-    route = sol.get('path', raw.get('path'))
-    n = SIZES[name]
-    if not isinstance(route, list) or sorted(route) != list(range(n)):
-        raise ValueError(f'{path}: invalid target permutation')
-    rows = raw.get('transfers', sol.get('transfers'))
-    if rows is None or len(rows) != n-1 or any(len(r)<5 or list(r[:2]) != route[i:i+2] for i,r in enumerate(rows)):
-        raise ValueError(f'{path}: expected stored transfers [from,to,dep,tof,dv]')
-    dep, tof, dv = np.asarray([r[2:5] for r in rows], dtype=float).T
-    for key, arr in [('dep',dep),('tof',tof)]:
-        if key in sol and not np.array_equal(np.asarray(sol[key],dtype=float),arr):
-            raise ValueError(f'{path}: inconsistent {key}')
+    from main import decode, load_evaluator, audit
+    payload = path.read_bytes()
+    sol = decode(json.loads(payload), SIZES[name])
+    report, measured = audit(load_evaluator(name), sol)
+    if not report['strict_valid'] or not report['esa_valid']:
+        raise ValueError(f'{path}: official strict validation failed')
+    dep, tof = np.asarray(sol['dep'], float), np.asarray(sol['tof'], float)
+    dv = np.asarray(measured, float)
     arr = dep + tof
-    wait = np.r_[dep[0], dep[1:]-arr[:-1]]
-    if (not np.isfinite(np.r_[dep,tof,dv]).all() or min(wait)<-1e-9 or min(tof)<=0
-            or min(dv)<0 or max(dv)>600 or np.count_nonzero(dv>100)>5):
-        raise ValueError(f'{path}: invalid stored transfer data')
-    if 'arrival_day' in raw and abs(float(raw['arrival_day'])-arr[-1])>1e-8:
-        raise ValueError(f'{path}: inconsistent arrival time')
-    return dep, tof, dv, arr, wait
+    wait = np.r_[dep[0], dep[1:] - arr[:-1]]
+    if dv.shape != tof.shape or not np.isfinite(dv).all() or np.any(wait < 0):
+        raise ValueError(f'{path}: invalid audited transfer data')
+    stats = {'sha256': hashlib.sha256(payload).hexdigest(), **report,
+             'flight_days': float(tof.sum()), 'waiting_days': float(wait.sum()),
+             'initial_delay_days': float(dep[0]), 'transfer_delta_v_m_s': dv.tolist()}
+    return (dep, tof, dv, arr, wait), stats
+
 
 
 def save(fig, out, filename):
@@ -50,7 +47,8 @@ def main():
     p.add_argument('--out', type=Path, default=Path('docs/figures'))
     p.add_argument('--instances', nargs='+', choices=list(SIZES), default=list(SIZES))
     a=p.parse_args()
-    records={name:read_solution(a.solutions/f'{name}.json',name) for name in a.instances}
+    loaded = {name: read_solution(a.solutions/f'{name}.json', name) for name in a.instances}
+    records = {name: item[0] for name, item in loaded.items()}
     a.out.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({'font.size':11,'axes.spines.top':False,'axes.spines.right':False})
     fig,ax=plt.subplots(figsize=(9,4.6))
@@ -64,7 +62,7 @@ def main():
     names=list(records); y=np.arange(len(names)); flight=np.array([records[n][1].sum() for n in names]); total=np.array([records[n][3][-1] for n in names]); waiting=total-flight
     ax.barh(y,flight,label='Time of flight'); ax.barh(y,waiting,left=flight,label='Waiting (including initial delay)')
     for i,t in enumerate(total): ax.text(t+max(total)*.015,i,f'{t:.3f} d',va='center')
-    ax.set(yticks=y,yticklabels=[n.title() for n in names],xlabel='Mission duration (days)',title='Flight time versus waiting time',xlim=(0,max(total)*1.18)); ax.invert_yaxis(); ax.legend(frameon=False,loc='lower right'); ax.grid(axis='x',alpha=.2)
+    ax.set(yticks=y,yticklabels=[n.title() for n in names],xlabel='Mission duration (days)',title='Flight time versus waiting time',xlim=(0,max(total)*1.18)); ax.invert_yaxis(); ax.legend(frameon=False,loc='upper center',bbox_to_anchor=(.5,-.18),ncol=2); ax.grid(axis='x',alpha=.2)
     save(fig,a.out,'mission_time_breakdown.png')
     for name,(dep,tof,dv,arr,wait) in records.items():
         x=np.arange(1,len(dv)+1); mask=dv>100
@@ -76,7 +74,10 @@ def main():
         ax.set(xlabel='Transfer index',ylabel='Total Δv (m/s)',title=f'{name.title()} — velocity-change constraints',ylim=(0,640)); ax.legend(frameon=False,ncol=2,loc='center'); ax.grid(alpha=.18)
         save(fig,a.out,f'{name}_delta_v.png')
         print(f'{name}: {len(dv)+1} targets, {arr[-1]:.12f} days, flight={tof.sum():.6f}, waiting={arr[-1]-tof.sum():.6f}, exceptions={mask.sum()}, max_dv={max(dv):.9f}')
-    print('Figures use stored numerical records; they do not independently rerun ESA validation.')
+    stats_path = a.out / 'solution_statistics.json'
+    stats_path.write_text(json.dumps({name: item[1] for name, item in loaded.items()}, indent=2, allow_nan=False)+'\n', encoding='utf-8')
+    print('SAVED', stats_path)
+    print('All plotted transfer costs were recomputed using the original ESA evaluator and strict audit.')
 
 
 if __name__=='__main__':

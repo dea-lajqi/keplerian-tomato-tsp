@@ -268,11 +268,12 @@ def render_interactive(name, elements, positions, epochs, route, out, max_orbits
 
     fig.frames = frames
 
-    for index, trace in zip(frames[0].traces, frames[0].data):
+    # Start with the complete itinerary visible; Reset shows the first epoch.
+    for index, trace in zip(frames[-1].traces, frames[-1].data):
         fig.data[index].update(trace.to_plotly_json())
 
     fig.update_layout(
-        title_text=frames[0].layout.title.text,
+        title_text=frames[-1].layout.title.text,
         uirevision="mission-camera",
         margin=dict(l=0, r=0, t=110, b=120),
         updatemenus=[dict(
@@ -310,7 +311,7 @@ def render_interactive(name, elements, positions, epochs, route, out, max_orbits
             ]
         )],
         sliders=[dict(
-            active=0,
+            active=len(frame_times)-1,
             currentvalue=dict(prefix="Mission day: "),
             steps=[
                 dict(
