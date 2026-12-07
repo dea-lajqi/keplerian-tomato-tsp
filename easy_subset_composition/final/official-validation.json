@@ -1,0 +1,22 @@
+{
+  "instance": "easy",
+  "record": "easy_subset_composition/final/easy_strict_107.78768923052952.json",
+  "sha256": "0362bf36b01797b37b0cc0c6e690fb7dee94768334580b965e3c649a689a00e9",
+  "fitness": [
+    107.78768923052952,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "esa_valid": true,
+  "strict_valid": true,
+  "visited": 49,
+  "exceptions": 5,
+  "exception_budget": 5,
+  "max_dv_m_s": 599.9999700007214,
+  "negative_waits_float": 0,
+  "negative_waits_decimal": 0,
+  "max_overlap_seconds": 0.0,
+  "exception_cap_excess_m_s": 0.0
+}
