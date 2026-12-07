@@ -226,3 +226,23 @@ __marimo__/
 /results/KTTSP_MEDIUM_BEST_VERIFIED.tmp
 
 /results/esa/
+
+# Generated local algorithm runs
+/runs/
+
+# Local research data and generated transfer banks
+*.npz
+*.npy
+*.bin
+
+# Local credentials
+kaggle.json
+.env.*
+!.env.example
+
+# Accidental terminal files
+/0
+/tatus --short
+
+# Local backups
+/backups/
