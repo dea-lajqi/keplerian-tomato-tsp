@@ -1,7 +1,10 @@
 instance,milestone,mission_days,source,stored_strict_audit
 easy,1,116.117,historical,not established
 easy,2,111.765,historical,not established
-easy,3,111.7560152330018,packaged,true
+easy,3,111.7560152330018,historical,not established
+easy,4,108.84770089476409,historical,not established
+easy,5,108.7719,historical,not established
+easy,6,107.78768923052952,packaged,true
 medium,1,200.89156071,historical,not established
 medium,2,199.68883986,historical,not established
 medium,3,193.74569102,historical,not established
@@ -16,7 +19,17 @@ medium,11,173.09496887,historical,not established
 medium,12,173.01855038,historical,not established
 medium,13,172.99857259,historical,not established
 medium,14,172.88785078,historical,not established
-medium,15,172.82459044625494,packaged,true
+medium,15,172.82459044625494,historical,not established
+medium,16,172.47230258974102,historical,not established
+medium,17,171.92,historical,not established
+medium,18,155.88937498597497,historical,not established
+medium,19,155.796875,historical,not established
+medium,20,153.58984375,historical,not established
+medium,21,153.58607182227038,historical,not established
+medium,22,153.3423496935201,historical,not established
+medium,23,153.2939328650647,historical,not established
+medium,24,147.4196,historical,not established
+medium,25,146.73048902827972,packaged,true
 hard,1,528.2505,historical,not established
 hard,2,390.7405,historical,not established
 hard,3,370.746,historical,not established
@@ -24,4 +37,4 @@ hard,4,354.39034872,historical,not established
 hard,5,350.2165,historical,not established
 hard,6,314.45984441,historical,not established
 hard,7,313.888,historical,not established
-hard,8,313.8827827412741,packaged,not established
+hard,8,313.8827827412741,packaged,true
