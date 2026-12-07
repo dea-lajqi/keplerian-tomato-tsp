@@ -48,12 +48,37 @@ class LauncherControls(unittest.TestCase):
             self.assertEqual(main.main(['--instance','medium','--mode','optimize']),0)
         self.assertEqual(old.call_args.args[0].seconds,20)
 
-    def test_reject_hard_search(self):
-        output=io.StringIO()
-        with contextlib.redirect_stderr(output), self.assertRaises(SystemExit) as exit_:
-            main.main(['--instance','hard','--mode','optimize','--method','winning'])
-        self.assertEqual(exit_.exception.code,2)
-        self.assertIn('Hard supports validation',output.getvalue())
+    def test_hard_joint_clock_search(self):
+        source = main.ROOT / "solutions/hard.json"
+        original = source.read_bytes()
+
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / "hard-run"
+
+            with patch.object(subprocess, "run") as launch, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                launch.return_value.returncode = 0
+                self.assertEqual(main.main([
+                    "--instance", "hard",
+                    "--mode", "optimize",
+                    "--method", "winning",
+                    "--seconds", "1",
+                    "--out", str(out)
+                ]), 0)
+
+            launch.assert_called_once()
+            command = launch.call_args.args[0]
+            self.assertIn("hard_solver.repair", command)
+            self.assertIn("--joint-clock", command)
+            self.assertEqual(
+                command[command.index("--seed") + 1],
+                str(out / "seed.json")
+            )
+            self.assertEqual(
+                (out / "seed.json").read_bytes(), original
+            )
+
+        self.assertEqual(source.read_bytes(), original)
 
     def test_missing_bank_and_atlas_fail_before_creating_output(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -119,7 +144,7 @@ class LauncherControls(unittest.TestCase):
         os.close(child)
         output=bytearray()
         try:
-            os.write(parent,b'1\n7\n8\n')
+            os.write(parent,b'1\n7\n6\n0\n0\n')
             finish=time.monotonic()+10
             while time.monotonic()<finish:
                 ready,_,_=select.select([parent],[],[],.2)
@@ -143,7 +168,13 @@ class LauncherControls(unittest.TestCase):
         display=output.decode(errors='replace')
         self.assertIn('KEPLERIAN TOMATO TSP',display)
         self.assertIn('Mission (days)',display)
-        self.assertIn('Archived Easy/Medium',display)
+        self.assertIn('3. Run Easy algorithm',display)
+        self.assertIn('4. Run Medium algorithm',display)
+        self.assertIn('5. Run Hard algorithm',display)
+        self.assertIn('6. View visualizations',display)
+        self.assertIn('Choose a number from 0 to 6.',display)
+        self.assertIn('VISUALIZATIONS (saved files)',display)
+        self.assertIn('0. Back to main menu',display)
 
 
 if __name__=='__main__':
