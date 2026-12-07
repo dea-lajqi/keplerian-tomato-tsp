@@ -1,675 +1,739 @@
-# Keplerian Tomato Traveling Salesperson Problem (KTTSP)
+# Keplerian Tomato Traveling Salesperson Problem (ESA SpOC-4 Challenge)
 
-**Design and Analysis of Algorithms — University of Prishtina**
+Ky projekt trajton problemin e optimizimit hapësinor **Keplerian Tomato Traveling Salesperson Problem (KTTSP)**, të prezantuar nga **Advanced Concepts Team (ACT)** i ESA-s (Agjencia Evropiane e Hapësirës), në kuadër të sfidës **SpOC-4 (Space Optimisation Competition)**.
 
-## 1. Project Overview
+Qëllimi i projektit është gjetja e një renditjeje të vizitimit të të gjitha objekteve që lëvizin në orbita Kepleriane, duke minimizuar kohëzgjatjen e përgjithshme të misionit dhe duke respektuar kufizimet fizike të problemit.
 
-This project addresses the Keplerian Tomato Traveling Salesperson Problem
-(KTTSP), introduced as part of the European Space Agency (ESA) Space
-Optimisation Competition 4 (SpOC-4).
+<a name="ekzekutimi"></a>
+## Instalimi dhe ekzekutimi i projektit
 
-Unlike the classical Traveling Salesperson Problem, where distances between
-cities are fixed, KTTSP involves targets moving along Keplerian orbits.
-The feasibility and duration of each transfer depend on the orbital
-positions, departure time, time of flight and required velocity change.
+Për të qenë në gjendje të ekzekutoni projektin, duhet të jenë të instaluara libraritë e mëposhtme të Python-it:
 
-The objective is to visit every target exactly once while minimizing
-the total mission duration and satisfying all physical and operational
-constraints.
+- pykep
+- pygmo
+- numpy
+- scipy
+- networkx
+- matplotlib
+- plotly
 
-The project combines combinatorial optimization, orbital mechanics,
-dynamic programming, heuristic search and continuous numerical
-optimization.
+Këto librari shërbejnë për llogaritjen e trajektoreve orbitale, zgjidhjen e problemit të Lambert-it, optimizimin numerik, përpunimin e të dhënave, analizën e grafeve dhe vizualizimin statik e interaktiv të rezultateve.
 
-## 2. Problem Instances and Results
+Projekti është zhvilluar dhe testuar në Ubuntu përmes **Windows Subsystem for Linux (WSL)**. Për ekzekutimin e algoritmeve të implementuara në C++ nevojitet gjithashtu kompajleri `g++` me mbështetje për C++17 dhe OpenMP. Duhet të jetë i instaluar edhe Conda (p.sh. Miniforge) në mjedisin Linux.
 
-Three problem instances are considered:
+Projekti ekzekutohet duke ndjekur këta hapa:
 
-| Instance | Targets | Transfers | Mission duration (days) | ESA Validation | Strict Validation |
-|----------|--------:|----------:|------------------------:|----------------|-------------------|
-| Easy     | 49      | 48        | 111.756015              | Passed         | Passed            |
-| Medium   | 181     | 180       | 172.824590              | Passed         | Passed            |
-| Hard     | 1051    | 1050      | 313.882783              | Passed         | Passed            |
+1. Në Visual Studio Code zgjidhni `Connect to WSL using Distro...`.
+2. Zgjidhni Ubuntu.
+3. Hapni direktoriumin e projektit.
+4. Instaloni mjedisin dhe libraritë e nevojshme nga terminali:
 
-All three solutions:
+   ```bash
+   conda env create -f environment.yml
+   ```
 
-- Visit every target exactly once.
-- Satisfy the chronological constraints.
-- Respect the maximum velocity-change limits.
-- Use no more than five exceptional transfers.
-- Pass the original ESA evaluation.
-- Pass additional strict numerical feasibility checks.
+5. Aktivizoni mjedisin:
 
-These results represent the best packaged feasible solutions obtained
-during the project, rather than mathematically proven global optima.
+   ```bash
+   conda activate kttsp
+   ```
 
-## 3. Mathematical Formulation
+6. Ekzekutoni projektin:
 
-A solution consists of three components:
+   ```bash
+   python main.py
+   ```
 
-- A permutation of all target indices.
-- A vector of departure times.
-- A vector of transfer durations.
+Pas ekzekutimit, ndiqni udhëzimet në terminal për të parë rezultatet finale, për të validuar zgjidhjet, për të ekzekutuar algoritmet për instancat Easy, Medium dhe Hard, si dhe për të hapur vizualizimet interaktive 3D.
 
-For an instance containing n targets, the objective function is:
+Në terminal shfaqet menyja kryesore:
+
+```text
+KEPLERIAN TOMATO TSP
+ESA SpOC-4 Challenge
+Dea Lajqi — Design and Analysis of Algorithms
+
+1. Display final results
+2. Validate solutions
+3. Run Easy algorithm
+4. Run Medium algorithm
+5. Run Hard algorithm
+6. View visualizations
+0. Exit
+```
+
+| Opsioni | Funksioni |
+|:--|:--|
+| 1 | Lexon zgjidhjet aktuale dhe shfaq kohëzgjatjen e misionit, fluturimit dhe pritjes. |
+| 2 | Rivlerëson një ose të gjitha instancat me evaluatorin ESA dhe kontrollin strikt. |
+| 3 | Ekzekuton Timed Subset Composition mbi një bankë të vogël transferimesh të matura. |
+| 4 | Ekzekuton Joint Partition Grid mbi një bankë të vogël transferimesh të matura. |
+| 5 | Ekzekuton Joint Clock Refinement mbi itinerarin Hard. |
+| 6 | Hap HTML-të interaktive dhe dosjen e figurave ekzistuese. |
+| 0 | Mbyll programin. |
+
+Opsionet 3–5 paraqesin metodat e përdorura gjatë zhvillimit, algoritmin që ekzekutohet në atë moment, progresin dhe përmbledhjen e matur të ekzekutimit. Ato nisen nga rekordi aktual, ruajnë rezultatet në një dosje të re `runs/` dhe nuk i mbishkruajnë zgjidhjet finale. Kandidatët më të shpejtë të ruajtur rivlerësohen para se të raportohen si përmirësime. Demonstrimi nuk është riprodhim i plotë i kërkimit historik; një buxhet i shkurtër nuk garanton përmirësim. Buxheti i kërkimit nuk përfshin domosdoshmërisht përgatitjen, kompilimin dhe validimin.
+
+Komandat jointeraktive mbeten të disponueshme:
+
+```bash
+python -B main.py --mode results
+python -B main.py --instance all --mode validate --require-strict
+python -B main.py --instance easy --mode demo --seconds 5
+python -B main.py --instance medium --mode demo --seconds 5
+```
+
+Për parametrat e kërkimit dhe riprodhimin shih [`docs/LAUNCHER.md`](docs/LAUNCHER.md) dhe `python -B main.py --help`.
+
+### Varësitë dhe versionet
+
+Versionet e dokumentuara në mjedisin e zhvillimit janë:
+
+| Varësia | Versioni |
+|:--|:--|
+| Python | 3.11.18 |
+| PyKEP | 2.6.4 |
+| NumPy | 2.3.5 |
+| SciPy | 1.17.1 |
+| PyGMO | 2.20.0 |
+| NetworkX | 3.6.1 |
+| Matplotlib | 3.11.2 |
+| Plotly | 7.2.0 |
+
+PyKEP 2.6.4 kërkohet nga integrimi me evaluatorin. Mjedisi ekzistues i zhvillimit quhet `kttsp-medium`. Gjenerimi historik i bankave native kërkon edhe bibliotekën Keplerian Toolbox të mjedisit PyKEP. Eksperimentet GPU kërkojnë CUDA dhe bibliotekat CuPy/Numba; eksperimentet CP-SAT përdorin OR-Tools 9.15.6755. Këto varësi eksperimentale nuk nevojiten për validimin e zakonshëm të zgjidhjeve të paketuara.
+
+### Gjenerimi i figurave
+
+```bash
+python -B plot_results.py
+python -B plot_orbits.py --interactive
+python -B plot_convergence.py
+python -B plot_gpu_performance.py
+```
+
+Këto komanda janë ekzekutuar me sukses me zgjidhjet e paketuara të 7 dhjetorit 2026. Figurat ruhen në `docs/figures/`. Për gjenerim në një direktori të veçantë, ndërfaqja e dokumentuar e launcher-it është:
+
+```bash
+python -B main.py --mode visualize --instance all --out runs/updated-figures
+```
+
+### Riprodhimi i fushatave fituese
+
+Skriptet historike të kërkimit janë:
+
+```bash
+bash easy_subset_composition/reproduce.sh easy_subset_composition/reproduction
+bash medium_ordered_merge/reproduce.sh medium_ordered_merge/reproduction
+```
+
+Këto komanda kërkojnë hyrjet e arkivuara të përshkruara në README-të e metodave, varësitë native dhe buxhete më të mëdha llogaritëse. Nuk duhen trajtuar si teste të shpejta të një checkout-i minimal. Për validimin e rekordit përdoret komanda e [seksionit të validimit](#validimi).
+---
+
+## Përmbajtja
+
+- [Instalimi dhe ekzekutimi i projektit](#ekzekutimi)
+- [Struktura e projektit](#struktura)
+- [Hyrje në sfidën ESA SpOC-4](#hyrje)
+- [Nga TSP klasik te KTTSP](#tsp)
+- [Baza shkencore dhe modeli orbital](#orbita)
+- [Formulimi matematikor i optimizimit](#formulimi)
+- [Përdorimi i algoritmeve të optimizimit](#metodologjia)
+- [Analiza e kompleksitetit kohor dhe hapësinor](#kompleksiteti)
+- [Analizë e optimizimit – Rasti Easy](#easy)
+- [Analizë e optimizimit – Rasti Medium](#medium)
+- [Analizë e optimizimit – Rasti Hard](#hard)
+- [Analiza krahasuese e rezultateve](#rezultatet)
+- [Paralelizimi dhe performanca CPU/GPU](#gpu)
+- [Vizualizimet orbitale 3D](#vizualizimet)
+- [Validimi dhe korrektësia](#validimi)
+- [Riprodhueshmëria, kufizimet dhe përfundimet](#perfundimet)
+- [Referencat dhe mirënjohjet](#referencat)
+
+---
+
+<a name="struktura"></a>
+## Struktura e projektit
+
+Pamje e përzgjedhur e strukturës aktuale (jo inventar i plotë i eksperimenteve):
+
+```text
+keplerian-tomato-tsp/
+├── README.md
+├── main.py                         # Validimi dhe hyrja kryesore
+├── project_launcher.py             # Ndërfaqja e ekzekutimit
+├── main_submission.py
+├── environment.yml
+├── data/                           # Instancat origjinale
+├── esa_evaluation/                 # Evaluatorët origjinalë
+├── solutions/                      # Zgjidhjet e paketuara JSON
+├── easy_subset_composition/         # Metoda fituese Easy
+├── easy_independent/                # Eksperimente Easy
+├── easy_suffix_research/            # Rindërtim dhe eksperimente kohore
+├── medium_ordered_merge/            # Metoda fituese Medium
+├── medium_coupled/                  # Optimizim i përbashkët i renditjes/kohës
+├── medium_clock_solver/             # Rafinim i orarit
+├── medium_repartition/              # Ndarje të grupeve
+├── medium_global_research/          # Eksperimente shtesë
+├── hard_solver/                    # Solver-i dhe evaluatori Hard
+├── plot_orbits.py
+├── plot_results.py
+├── plot_convergence.py
+├── plot_gpu_performance.py
+├── docs/
+│   ├── LAUNCHER.md
+│   └── figures/                    # PNG, HTML, CSV dhe statistika JSON
+├── tests/
+└── runs/                           # Dalje të ekzekutimeve lokale
+```
+
+Për validimin e zgjidhjeve të ruajtura nuk kërkohen bankat e mëdha të gjeneruara gjatë optimizimit. Për riprodhimin e kërkimeve historike, disa nga këto banka dhe checkpoint-e janë parakushte; shih dokumentimin përkatës. Struktura e plotë varet nga përmbajtja e checkout-it.
+---
+
+<a name="hyrje"></a>
+## Hyrje në sfidën ESA SpOC-4
+
+Në problemet e planifikimit të misioneve hapësinore, renditja e objekteve që duhen vizituar dhe koha e transferimit ndërmjet tyre ndikojnë drejtpërdrejt në realizueshmërinë e misionit. Në KTTSP, objektet abstrakte të quajtura *tomatoes* lëvizin në orbita rreth Hënës. Një mjet hapësinor duhet të realizojë një takim orbital (*rendezvous*) me secilin objekt, pa e tejkaluar buxhetin e lejuar të ndryshimit të shpejtësisë për transferimet.
+
+Sfida përmban tri instanca me përmasa të ndryshme. Të dhënat orbitale dhe evaluatorët origjinalë përbëjnë bazën e projektit. Algoritmet e zhvilluara për kërkimin nuk i ndryshojnë rregullat e evaluatorit.
+---
+
+<a name="tsp"></a>
+## Nga TSP klasik te KTTSP
+
+Në problemin klasik të shitësit udhëtues (*Traveling Salesperson Problem*, TSP), jepet një graf me kosto të njohura të brinjëve dhe kërkohet një turne me kosto minimale. TSP klasik i optimizimit është NP-hard; enumerimi i drejtpërdrejtë i permutacioneve ka rritje faktoriale.
+
+| Tipari | TSP klasik | KTTSP |
+|:--|:--|:--|
+| Nyjet | Qytete fikse | Objekte në lëvizje orbitale |
+| Kostoja | Distancë ose peshë fikse | Varet nga epoka dhe kohëzgjatja e transferimit |
+| Variablat | Renditja e nyjeve | Renditja, nisjet dhe kohët e fluturimit |
+| Itinerari | Zakonisht cikël Hamiltonian | Rrugë Hamiltoniane e hapur |
+| Kufizimet | Sipas variantit të TSP-së | Kronologjia, Δv, përjashtimet, horizonti kohor |
+| Pritja | Zakonisht nuk modelohet | Mund të jetë e nevojshme për një dritare orbitale |
+
+Një renditje e mirë gjeometrikisht nuk garanton një itinerar të realizueshëm. Edhe kur dy transferime janë individualisht të realizueshme, mund të mos kombinohen kronologjikisht. Prandaj renditja dhe orari duhet të optimizohen së bashku.
+---
+
+<a name="orbita"></a>
+## Baza shkencore dhe modeli orbital
+
+### Elementet Kepleriane
+
+Çdo objekt përshkruhet me gjashtë elemente orbitale:
+
+| Simboli | Kuptimi |
+|:--|:--|
+| $a$ | Gjysmëboshti i madh i orbitës |
+| $e$ | Ekscentriciteti |
+| $i$ | Inklinacioni |
+| $\Omega$ | Gjatësia e nyjës ngjitëse |
+| $\omega$ | Argumenti i periapsidës |
+| $M_0$ | Anomalia mesatare në epokën fillestare |
+
+Për modelin ideal me dy trupa, lëvizja mesatare është $n_o=\sqrt{\mu/a^3}$. Nëse koha shprehet në sekonda, anomalia mesatare në epokën $t$ llogaritet si:
+
+$$M(t)=M_0+n_o(t-t_0).$$
+
+Anomalia ekscentrike $E_a$ gjendet nga ekuacioni i Kepler-it:
+
+$$E_a-e\sin E_a=M(t).$$
+
+Prej saj llogariten pozicioni dhe shpejtësia në planin orbital, të cilat transformohen në sistemin inercial me qendër në Hënë. Për llogaritjet me SI, koha në ditë shndërrohet në sekonda. Konstanta gravitacionale e përdorur nga modeli i vizualizimit është $\mu=4.9048695\cdot10^{12}\ \mathrm{m^3/s^2}$.
+
+### Problemi i Lambert-it
+
+Për një transferim nga objekti $u$ te objekti $v$, jepen pozicioni i nisjes $\mathbf r_u(d)$, pozicioni i mbërritjes $\mathbf r_v(d+\tau)$ dhe koha e fluturimit $\tau$. Problemi i Lambert-it përcakton shpejtësitë e nevojshme në skajet e transferimit orbital. Për një degë të caktuar, kostoja impulsive është:
 
 $$
-\min T = d_{n-2} + \tau_{n-2}
+\Delta v_{uv}(d,\tau)=\left\|\mathbf v_{L,0}-\mathbf v_u(d)\right\|_2+
+\left\|\mathbf v_v(d+\tau)-\mathbf v_{L,1}\right\|_2.
 $$
 
-where:
+Ku $\mathbf v_{L,0}$ dhe $\mathbf v_{L,1}$ janë shpejtësitë e trajektores së Lambert-it. PyKEP 2.6.4 përdoret në evaluatorin e projektit. Gjeneruesit numerikë kërkojnë ndër degë dhe drejtime të transferimit; kandidatët për zgjidhjet përfundimtare rivlerësohen sipas evaluatorit origjinal.
 
-- `d_i` is the departure time of transfer i.
-- `tau_i` is the time of flight of transfer i.
-- `T` is the final arrival time.
+### Kufijtë fizikë për eliminimin e kandidatëve
 
-### Constraints
-
-Every target must be visited exactly once.
-
-Transfers must satisfy chronological feasibility:
+Momenti këndor specifik $\mathbf h=\mathbf r\times\mathbf v$ ruhet përgjatë një trajektoreje ideale me dy trupa. Duke zbatuar pabarazinë trekëndore në ndryshimet impulsive të momentit këndor në të dy skajet, përftohet kufiri i poshtëm:
 
 $$
-d_{i+1} \geq d_i + \tau_i
+\Delta v_{uv}\geq\frac{\|\mathbf h_u-\mathbf h_v\|}{\max(a_u(1+e_u),a_v(1+e_v))}.
 $$
 
-The normal velocity-change limit is:
+Nëse kufiri tejkalon pragun përkatës, çifti mund të eliminohet pa zgjidhur problemin e Lambert-it. Kalimi i këtij testi është vetëm kusht i nevojshëm, jo provë që ekziston një transferim i realizueshëm në një epokë të caktuar.
+---
 
-$$
-\Delta v_i \leq 100 \text{ m/s}
-$$
+<a name="formulimi"></a>
+## Formulimi matematikor i optimizimit
 
-A maximum of five exceptional transfers is permitted, each satisfying:
+Për $N$ objekte, një zgjidhje përbëhet nga permutacioni $p=(p_0,\ldots,p_{N-1})$ dhe dy vektorë me $N-1$ elemente: kohët e nisjes $d_i$ dhe kohët e fluturimit $\tau_i$. Mbërritja e transferimit $i$ është $a_i=d_i+\tau_i$.
 
-$$
-\Delta v_i \leq 600 \text{ m/s}
-$$
+Funksioni objektiv është minimizimi i epokës së mbërritjes së fundit:
 
-Let $E$ denote the exception budget. The joint velocity-change constraint is
+$$\min T=d_{N-2}+\tau_{N-2}.$$
 
-$$
-\sum_{i=0}^{n-2}\mathbf{1}[\Delta v_i>100]\leq E=5,
-\qquad \Delta v_i\leq 600.
-$$
+Kufizimet janë:
 
-The initial departure is nonnegative, each flight duration is at least
-$\tau_{\min}$, and the final arrival must not exceed the instance horizon.
-The instance headers specify:
+$$\{p_0,\ldots,p_{N-1}\}=\{0,\ldots,N-1\},\qquad p_i\neq p_j\ (i\neq j).$$
 
-| Instance | Initial epoch (days) | Minimum flight (days) | Horizon (days) |
-|---|---:|---:|---:|
+$$d_0\geq0,\qquad \tau_i\geq\tau_{\min},\qquad d_{i+1}\geq d_i+\tau_i,\qquad T\leq H.$$
+
+$$\Delta v_i\leq600\ \mathrm{m/s},\qquad \sum_{i=0}^{N-2}\mathbf 1[\Delta v_i>100\ \mathrm{m/s}]\leq5.$$
+
+Transferimet me $\Delta v\leq100\ \mathrm{m/s}$ janë normale; deri në pesë transferime mund të jenë të jashtëzakonshme, me kosto mbi 100 dhe jo më të madhe se 600 m/s. Objekti fillestar mund të zgjidhet lirisht dhe nuk kërkohet kthimi në të.
+
+| Instanca | Epoka fillestare [ditë] | Fluturimi minimal [ditë] | Horizonti $H$ [ditë] |
+|:--|--:|--:|--:|
 | Easy | 0 | 0.001 | 200 |
 | Medium | 0 | 0.01 | 500 |
 | Hard | 0 | 0.0006944444444444445 | 3000 |
 
-Waiting is permitted between consecutive transfers. The initial target is
-free; the path is open and does not require a return to the initial target.
-
-## 4. Orbital Mechanics and Lambert's Problem
-
-The position and velocity of each target vary with time according to
-its Keplerian orbit.
-
-For every candidate transfer, the orbital states are evaluated at the
-departure and arrival epochs.
-
-Lambert's problem is solved using PyKEP to determine the transfer
-trajectory connecting these positions.
-
-The required total velocity change is calculated from the departure
-and arrival maneuvers:
-
-$$
-\Delta v =
-\|\mathbf{v}_{transfer,departure}-\mathbf{v}_{target,departure}\|
-+
-\|\mathbf{v}_{target,arrival}-\mathbf{v}_{transfer,arrival}\|
-$$
-
-A transfer is accepted only if it satisfies the corresponding
-velocity-change and timing constraints.
-
-## 5. Implemented Algorithms
-
-The project uses a hybrid optimization approach combining several
-algorithmic techniques.
-
-### Beam Search
-
-Beam Search maintains multiple promising partial solutions instead of
-selecting only one greedy continuation.
-
-Candidate routes are evaluated according to transfer feasibility,
-mission duration, remaining targets and exception usage.
-
-### Dynamic Programming
-
-Dynamic Programming is applied to restricted route segments and
-subproblems using states that represent visited targets, current
-positions, arrival times and remaining resources.
-
-### Time-Dependent Event Dynamic Programming
-
-For a finite bank of feasible transfers, let $A_{uv}^{k}(t)$ be the
-minimum arrival epoch among events from $u$ to $v$ departing no earlier
-than $t$. Here $k=0$ denotes a normal transfer and $k=1$ an exceptional
-transfer. An unavailable transition has arrival $+\infty$.
-
-Define $F(S,v,e)$ as the earliest reachable epoch after visiting exactly
-the subset $S$, ending at target $v$, and using $e$ exceptions. The
-initial states are $F(\{v\},v,0)=0$. For each unvisited $w$ and feasible
-exception count, the recurrence is
-
-$$
-F(S\cup\{w\},w,e+k)\gets
-\min\bigl(F(S\cup\{w\},w,e+k),A_{vw}^{k}(F(S,v,e))\bigr).
-$$
-
-Since waiting is allowed, an earlier arrival dominates a later arrival
-with the same visited set, terminal target and exception count, within
-this fixed event model. Predecessor links reconstruct an actual path.
-The event lookup is computed using suffix minima over departure epochs.
-The global implementation (`easy_exact_global.py`) also applies
-connectivity and resource bounds, with explicit time and state limits.
-Its completion status applies to the sampled model, not to the full
-continuous-time problem. Exactness is conditional on event coverage,
-correct pruning and numerical feasibility handling.
-
-### Bidirectional Search
-
-Forward and backward searches construct partial schedules from
-different sides of the mission.
-
-Compatible partial solutions are joined while respecting chronological
-and velocity-change constraints.
-
-### Orbital Grouping
-
-Targets are grouped according to their orbital characteristics,
-including orbital shells and inclination.
-
-This reduces the search space and helps identify physically promising
-transitions.
-
-### Local Search
-
-Local Search improves existing feasible solutions through route
-modifications, segment reconstruction and alternative target orders.
-
-Useful parts of existing schedules are preserved while selected
-sections are optimized.
-
-### Continuous Optimization
-
-Departure times and flight durations are refined using numerical
-optimization techniques.
-
-The optimization aims to reduce mission duration while maintaining
-transfer feasibility.
-
-### Hybrid Optimization
-
-The overall approach combines discrete route optimization with
-continuous timing optimization.
-
-This allows the solver to improve both the visiting order and the
-physical transfer schedule.
-
-### GPU-Accelerated Transfer Generation
-
-The experimental GPU pipeline separates candidate transfer generation
-from combinatorial route reconstruction:
-
-1. Compute orbital position and velocity on a grid of epochs.
-2. Screen candidates using a geometric lower bound on velocity change.
-3. Evaluate batched Lambert transfers in double precision, including
-   supported multi-revolution branches and transfer directions.
-4. Nominate promising events and refine selected neighborhoods.
-5. Replay retained frontier candidates with PyKEP on the CPU.
-6. Build earliest-arrival lookup tables and reconstruct routes with DP.
-7. Validate any complete improved solution independently.
-
-The Kaggle experiment used two NVIDIA Tesla T4 GPUs. The global Easy
-campaign used a coarse grid of 45 minutes, selected refinement at
-22.5 minutes, and a maximum sampled flight duration of 12 days. These
-are sampling parameters, not restrictions of the original ESA problem.
-A small GPU nomination margin does not relax the final evaluator limits.
-Events with unresolved numerical results or untested branches may be
-missing from the bank. Consequently GPU screening and sampled DP do not
-establish a continuous global optimum.
-
-## 6. Instance-Specific Strategies
-
-### Easy Instance
-
-The Easy instance uses:
-
-- Beam Search.
-- Time-dependent Dynamic Programming.
-- Chain and window reconstruction.
-- Local Search.
-- Joint timing optimization.
-
-### Medium Instance
-
-The Medium instance uses:
-
-- Orbital shell decomposition.
-- High-shell repartitioning.
-- Forward and backward search.
-- Restricted exact subproblem optimization.
-- Adaptive route reconstruction.
-- Continuous timing refinement.
-
-Additional experimental strategies investigate wider transfer sampling,
-connectivity-aware Beam Search and SLSQP-based transfer refinement.
-
-### Hard Instance
-
-The Hard instance uses:
-
-- Large-scale orbital decomposition.
-- Inclination-based grouping.
-- Overlapping subset Beam Search.
-- Phase-aware candidate selection.
-- Regional route reconstruction.
-- Terminal schedule optimization.
-
-These techniques make it possible to construct a complete feasible
-schedule containing 1051 targets without exhaustive enumeration.
-
-### Experimental Results: Global Easy Campaign
-
-The following measurements are from the recorded optimization runs.
-They describe different stages of the pipeline and are not directly
-comparable as end-to-end runtimes.
-
-| Stage | Recorded result | Outcome |
-|---|---:|---|
-| GPU coarse candidate slots | 1,546,581,120 | Broad transfer screening |
-| GPU coarse Lambert trials | 909,659,155 | Includes unresolved trials |
-| GPU fine trials | 21,144,132 | Selected refinement |
-| GPU nominations | 15,719,671 | Input to CPU compaction |
-| CPU exact replays during compaction | 3,721,621 | 117.4 s |
-| Retained verified events | 3,713,696 | 973 directed pairs represented in input |
-| Relaxed route proposals | 9 | None validated after SLSQP repair |
-| Continuous DP | 84.06 s | Strict score 111.75601515994265 days |
-| Restricted block DP | 267,383 lookup calls | Same strict score |
-| Global sampled DP | 650,050 total stored states | 2.872 s search; completed |
-
-The global sampled DP reproduced the same strict score after adding
-exact incumbent events to the sampled bank. The previous strict score
-was 111.7560152330018 days; the improvement was approximately 0.0063 s,
-which is not a substantial practical improvement. The new score was
-saved in an experimental record, not yet confirmed as the packaged
-`solutions/easy.json` at the time of these experiments.
-
-The result suggests that expanding or refining the transfer bank may be
-more useful than repeatedly changing the reconstruction algorithm.
-However, the finite event model cannot exclude better continuous-time
-routes. The experiment did not verify a leaderboard position.
-
-## 7. Computational Complexity
-
-An exhaustive search over all possible target permutations requires:
-
-$$
-O(n!)
-$$
-
-The continuous departure-time and flight-duration variables further
-increase the complexity of the problem.
-
-For a simplified Beam Search construction, the number of transfer
-evaluations can be expressed as:
-
-$$
-O(n \cdot B \cdot K \cdot Q)
-$$
-
-where:
-
-- `n` is the number of targets.
-- `B` is the beam width.
-- `K` is the number of candidate next targets.
-- `Q` is the number of timing combinations evaluated per candidate.
-
-The actual computational cost also depends on Lambert evaluations,
-candidate generation, caching, route reconstruction and continuous
-optimization.
-
-For event DP, there are at most $O((E+1)n2^n)$ states and at most
-$n$ possible next targets per state. With precomputed constant-time
-arrival lookups, an upper bound on the transition work is
-$O((E+1)n^2 2^n)$ and the state memory is $O((E+1)n2^n)$, excluding
-lookup construction and storage. Dense lookup tables over $H$ distinct
-epochs require $O(n^2H)$ additional entries for the two transfer classes.
-The implementation's pruning reduces observed state counts but does not
-change the exponential worst-case bound.
-
-A restricted subset DP over $b$ movable targets has analogous bounds
-$O((E+1)b^2 2^b)$ time and $O((E+1)b2^b)$ state memory, excluding
-boundary propagation and transfer evaluation. For GPU generation, a
-naive grid with $H$ departure and arrival epochs over all directed pairs
-has $O(n^2H^2)$ candidate combinations; geometric filtering and bounded
-flight windows reduce this count in practice. GPU parallelism reduces
-elapsed computation time but does not by itself remove the underlying
-combinatorial growth.
-
-The implemented methods reduce the practical search space but do not
-guarantee global optimality.
-
-## 8. Installation
-
-The project was developed and tested on Ubuntu using Windows
-Subsystem for Linux (WSL).
-
-### Requirements
-
-| Dependency | Version |
-|------------|---------|
-| Python     | 3.11.18 |
-| PyKEP      | 2.6.4   |
-| NumPy      | 2.3.5   |
-| SciPy      | 1.17.1  |
-| PyGMO      | 2.20.0  |
-| NetworkX   | 3.6.1   |
-| Matplotlib | 3.11.2  |
-| Plotly     | 7.2.0   |
-
-Create and activate the Conda environment:
-
-```bash
-conda env create -f environment.yml
-conda activate kttsp
+Kohëzgjatja mund të ndahet në kohë fluturimi dhe kohë pritjeje, duke përfshirë vonesën fillestare:
+
+$$T_{flight}=\sum_{i=0}^{N-2}\tau_i,\qquad T_{wait}=d_0+\sum_{i=0}^{N-3}(d_{i+1}-d_i-\tau_i),\qquad T=T_{flight}+T_{wait}.$$
+---
+
+<a name="metodologjia"></a>
+## Përdorimi i algoritmeve të optimizimit
+
+### Rrjedha e përpunimit
+
+```mermaid
+flowchart TD
+    A[Të dhënat orbitale ESA] --> B[Dekompozimi orbital dhe kufijtë fizikë]
+    B --> C[Mostrimi i kohëve të nisjes dhe fluturimit]
+    C --> D[Transferimet Lambert: CPU / GPU]
+    D --> E[Profilet e transferimeve dhe filtrimi i dominimit]
+    E --> F[Programimi dinamik, beam search dhe optimizimi lokal]
+    F --> G[Rikonstruktimi i itinerarit dhe orarit]
+    G --> H{Validimi origjinal dhe strikt}
+    H -->|Kalon dhe përmirëson| I[Ruajtja e kandidatit të ri]
+    H -->|Nuk kalon| J[Refuzimi ose rafinimi i kandidatit]
+    J --> C
+    I --> K[Statistikat dhe vizualizimet]
 ```
 
-The specified environment has been successfully tested by reproducing
-the strict validation results for all three problem instances.
+### Bankat kohore dhe profilet e transferimeve
 
-PyKEP 2.6.4 is required by the current evaluator integration.
+Një ngjarje e transferimit ruan çiftin e orientuar $(u,v)$, kohën e nisjes, kohën e fluturimit dhe koston Δv. Për secilin çift dhe klasë të transferimit, një ngjarje që niset më vonë dhe mbërrin më herët dominon një ngjarje që niset më herët dhe mbërrin më vonë. Profilet kompakte mund të kërkohen me kërkim binar; disa implementime përdorin edhe tabela të parapërllogaritura dhe minimumet e prapashtesave.
 
-The optional experimental C++ DP scripts also require a C++17 compiler
-(`g++`). The GPU experiments require a compatible CUDA environment and
-CuPy/Numba. CP-SAT experiments use OR-Tools 9.15.6755. These optional requirements
-are separate from the core saved-solution validation environment.
+Le të jetë $A_{uv}^{k}(t)$ mbërritja më e hershme e një ngjarjeje në bankë nga $u$ te $v$, me nisje jo më herët se $t$, ku $k=0$ është transferim normal dhe $k=1$ transferim i jashtëzakonshëm. Në mungesë të një transferimi të tillë, funksioni kthen $+\infty$.
 
-## 9. Running the Project
+### Programimi dinamik i varur nga koha
 
-### Validate All Solutions
+Gjendja $F(S,v,b)$ ruan kohën më të hershme të mbërritjes pasi janë vizituar saktësisht objektet e bashkësisë $S$, objekti i fundit është $v$ dhe janë përdorur $b$ përjashtime.
 
-```bash
-python main.py --instance all --mode validate --require-strict
-```
+$$F(\{v\},v,0)=0.$$
 
-### Validate Easy
+Për çdo objekt të pavizituar $w$ dhe klasë $k$, ku $b+k\leq5$, zbatohet:
 
-```bash
-python main.py --instance easy --mode validate --require-strict
-```
+$$F(S\cup\{w\},w,b+k)\gets\min\{F(S\cup\{w\},w,b+k),A_{vw}^k(F(S,v,b))\}.$$
 
-### Validate Medium
-
-```bash
-python main.py --instance medium --mode validate --require-strict
-```
-
-### Validate Hard
-
-```bash
-python main.py --instance hard --mode validate --require-strict
-```
-
-### Run Easy Optimization Demo
-
-```bash
-python main.py --instance easy --mode demo --seconds 20
-```
-
-### Run Medium Optimization
-
-```bash
-python main.py --instance medium --mode optimize --seconds 60
-```
-
-These optimization modes perform actual bounded timing searches
-starting from existing feasible solutions.
-
-They do not guarantee a new record or reproduce the complete historical
-optimization campaigns from scratch.
-
-The Hard instance currently supports validation through the main
-launcher. Its optimization routines are provided separately in the
-`hard_solver/` package.
-
-### Advanced Optimization
-
-Easy: sampled-event dynamic programming.
-
-    python main.py --instance easy --mode optimize --method advanced --seconds 120 --bank path/to/compact_bank.npz --out path/to/new_run
-
-This method requires a compatible precomputed transfer
-bank and a C++17 compiler.
-
-Medium: global beam search.
-
-    python main.py --instance medium --mode optimize --method advanced --seconds 120 --out path/to/new_run
-
-Advanced searches preserve the packaged solutions.
-Time budgets are search limits, not guaranteed total
-execution times. Neither method guarantees a new
-record or continuous global optimality.
-
-### Validate a Custom Solution
-
-```bash
-python main.py --instance medium --mode validate \
-    --solution path/to/solution.json --require-strict
-```
-## Visual Results
-
-The following figures summarize the optimization results, transfer costs, and overall mission structure for the Easy, Medium, and Hard instances.
-
-### 1. Mission Progress
-![Mission Progress](docs/figures/mission_progress.png)
-
-### 2. Mission Time Breakdown
-![Mission Time Breakdown](docs/figures/mission_time_breakdown.png)
-
-### 3. Delta-v Distribution for Easy Instance
-![Easy Delta-v Distribution](docs/figures/easy_delta_v.png)
-
-### 4. Delta-v Distribution for Medium Instance
-![Medium Delta-v Distribution](docs/figures/medium_delta_v.png)
-
-### 5. Delta-v Distribution for Hard Instance
-![Hard Delta-v Distribution](docs/figures/hard_delta_v.png)
-
-### 3D Orbital Visualization
-
-The following figures illustrate the Keplerian orbital geometry,
-rendezvous positions and visiting order of the optimized solutions.
-Colors represent the corresponding mission epochs.
-
-Dashed connections represent the visiting sequence rather than
-the actual Lambert transfer trajectories.
-
-#### Easy — 49 Targets
-![Easy Orbital Visualization](docs/figures/easy_orbits_3d.png)
-
-#### Medium — 181 Targets
-![Medium Orbital Visualization](docs/figures/medium_orbits_3d.png)
-
-#### Hard — 1051 Targets
-![Hard Orbital Visualization](docs/figures/hard_orbits_3d.png)
-
-### Interactive 3D Mission Visualization
-
-Rotate, zoom, inspect targets and animate mission progress.
-
-| Instance | Targets | Interactive visualization |
-|---|---:|---|
-| Easy | 49 | [Open HTML](docs/figures/easy_orbits_3d.html) |
-| Medium | 181 | [Open HTML](docs/figures/medium_orbits_3d.html) |
-| Hard | 1051 | [Open HTML](docs/figures/hard_orbits_3d.html) |
-
-Download the HTML files and open them in a browser.
-The visualizations support offline viewing.
-
-The animation shows scheduled rendezvous events,
-not physical Lambert transfer trajectories.
-
-### Optimization Convergence
-
-The following figures illustrate the improvement in mission
-duration across documented optimization milestones.
-
-#### Easy
-![Easy Convergence](docs/figures/easy_convergence.png)
-
-#### Medium
-![Medium Convergence](docs/figures/medium_convergence.png)
-
-#### Hard
-![Hard Convergence](docs/figures/hard_convergence.png)
-
-### CPU and GPU Performance Analysis
-
-The GPU implementation accelerates geometric transfer screening
-and enables large-scale parallel Lambert transfer evaluation.
-
-![CPU vs GPU Screening](docs/figures/cpu_gpu_screening.png)
-
-The matched geometric screening benchmark achieved speedups
-of approximately 1.31x for Easy and 1.26x for Medium.
-
-![GPU Lambert Throughput](docs/figures/gpu_lambert_throughput.png)
-
-The dual NVIDIA Tesla T4 implementation processed over
-909 million coarse Lambert trials during the global Easy campaign.
-
-The geometric screening speedup should not be interpreted
-as the speedup of the complete Lambert solver.
-
-
-## 10. Project Structure
+Zgjidhja në bankën e ngjarjeve është minimumi mbi të gjitha gjendjet që mbulojnë të gjithë objektet. Pritja e lejuar justifikon dominimin: për të njëjtën bashkësi, objekt të fundit dhe buxhet të përdorur, mbërritja më e hershme nuk është më e keqe se mbërritja e vonshme, sepse mund të presë deri në të njëjtën nisje të ardhshme. Ruajtja e paraardhësve mundëson rikonstruktimin e orarit.
 
 ```text
-keplerian-tomato-tsp/
-│
-├── main_submission.py
-├── main.py
-├── environment.yml
-├── README.md
-│
-├── solutions/
-│   ├── easy.json
-│   ├── medium.json
-│   └── hard.json
-│
-├── data/
-├── esa_evaluation/
-│
-├── global_dp_easy.py
-├── focus_easy.py
-├── chain_lns_easy.py
-├── pareto_easy.py
-│
-├── medium_coupled/
-├── medium_repartition/
-├── medium_autonomous/
-│
-├── hard_solver/
-├── docs/
-└── runs/
+F ← hartë e gjendjeve, me vlerë fillestare ∞
+për çdo objekt v:
+    F[{v}, v, 0] ← 0
+për çdo madhësi të bashkësisë S në rend rritës:
+    për çdo gjendje të arritshme (S, v, b):
+        për çdo w që nuk ndodhet në S:
+            për çdo k në {0, 1} me b + k ≤ 5:
+                t ← A[v,w,k](F[S,v,b])
+                nëse t < F[S ∪ {w},w,b+k]:
+                    përditëso gjendjen dhe paraardhësin
+kthe itinerarin me mbërritjen minimale të plotë
 ```
 
-The repository also contains experimental implementations and historical
-optimization components developed throughout the project, including
-`gpu_optimization.ipynb`, `kttsp_lambert_easy_global.py`,
-`easy_compact_global_bank.py`, `easy_block_dp.py`, and
-`easy_exact_global.py`. Large generated banks and experiment logs are
-not prerequisites for validating the packaged solutions. The final
-repository tree and optional experiment commands must be checked against
-the submission checkout.
+Kjo është recurrence bazë e modelit; implementimet fituese përdorin dekompozim, prerje dhe kufij shtesë në vend të enumerimit të të gjitha gjendjeve.
 
-## 11. Validation and Correctness
+### Kërkimi heuristik dhe rafinimi
 
-The final solutions are evaluated using the original ESA evaluation
-functions.
+- **Beam search:** ruan një numër të kufizuar të rrugëve të pjesshme, të renditura sipas kohës së mbërritjes, realizueshmërisë dhe burimeve të mbetura.
+- **Kërkimi dykahësh:** ndërton prefikse nga nisja dhe sufikse nga afati i mbërritjes; bashkon vetëm gjendjet kronologjikisht të përputhshme.
+- **Kërkimi lokal dhe rindërtimi i segmenteve:** ndryshojnë renditje të kufizuara, duke ruajtur pjesë të dobishme të itinerarit.
+- **Optimizimi i vazhdueshëm:** rafinon kohët e nisjes dhe fluturimit në dritare të zgjedhura, përfshirë procedura të optimizimit të kufizuar numerik.
+- **Dekompozimi orbital:** shfrytëzon kufijtë fizikë, shtresat orbitale dhe inklinacionin për të reduktuar hapësirën e kërkimit.
 
-Additional strict checks verify:
+Asnjë kandidat i relaksuar që tejkalon kufizimet nuk konsiderohet rekord i vlefshëm vetëm sepse ka kohëzgjatje më të shkurtër.
+---
 
-- Complete target coverage.
-- Valid target permutations.
-- Valid departure and flight durations.
-- Chronological consistency.
-- Velocity-change limits.
-- Exceptional transfer limits.
-- Floating-point and decimal numerical consistency.
+<a name="kompleksiteti"></a>
+## Analiza e kompleksitetit kohor dhe hapësinor
 
-The resulting fitness vectors have the following form:
+Përdorim $N$ për numrin e objekteve, $B$ për buxhetin e përjashtimeve (këtu 5), $m$ për madhësinë e një grupi, $M$ për madhësinë maksimale të një profili kohor, $P$ për gjerësinë e beam search, $K$ për kandidatët e radhës dhe $Q$ për kombinimet kohore për kandidat.
+
+| Metoda | Kompleksiteti kohor | Hapësira e gjendjeve / memories |
+|:--|:--|:--|
+| Enumerimi i permutacioneve | $O(N!)$ renditje; vlerësimi kushton shtesë | $O(N)$ për një renditje me DFS |
+| Beam search i thjeshtuar | $O(NPKQ)$ vlerësime transferimi, pa koston e renditjes | $O(PN)$ për rrugët aktive, pa kandidatët e përkohshëm |
+| DP i plotë mbi bankë, kërkim binar | $O((B+1)N^2 2^N\log M)$ | $O((B+1)N2^N)$ |
+| DP i kufizuar në një grup | $O((B+1)m^2 2^m\log M)$ | $O((B+1)m2^m)$ |
+| Easy, një drejtim pas kontraktimit | $O((B+1)N^2 2^{43}\log M)$ | $O((B+1)N2^{43})$ |
+| Ndërthurje e $k$ listave me gjatësi $n_j$ | $O(k^2(B+1)\prod_j(n_j+1)\log M)$, pa punën brenda blloqeve | Gjendje proporcionale me $k(B+1)\prod_j(n_j+1)$ |
+| Medium, DAG i ndarjeve | Shuma e kostove të DP-së së nënbashkësive mbi harqet dhe propagimi i kufijve | Tabela e grupit aktiv dhe etiketat e DAG-ut |
+
+Për DP me lookup konstant, faktori $\log M$ hiqet nga puna e tranzicioneve, por duhet llogaritur kostoja e ndërtimit dhe ruajtjes së tabelave. Një rrjet naiv me $L$ epoka të mundshme të nisjes dhe mbërritjes për të gjitha çiftet ka $O(N^2L^2)$ kombinime. Kostoja e një zgjidhjeje numerike Lambert dhe ndërtimi i bankave nuk përfshihen në kufijtë e tabelës për kërkimin kombinatorik.
+
+Për Easy, kontraktimi i 40 objekteve individuale dhe tri blloqeve të brendshme e ul numrin potencial të maskave nga $2^{49}$ në $2^{43}$, pra me faktor 64; kjo nuk nënkupton automatikisht përshpejtim 64 herë në praktikë. Kërkimi dykahësh gjithashtu ka kosto bashkimi të maskave komplementare. Për Medium, ndarja në grupe më të vogla shmang tabelën globale $2^{181}$, por kufizon familjen e bashkësive të përfaqësuara në DAG. Prerjet dhe dominimi reduktojnë gjendjet faktike, jo kompleksitetin eksponencial në rastin më të keq.
+---
+
+<a name="easy"></a>
+## Analizë e optimizimit – Rasti Easy
+
+### Struktura orbitale
+
+Instanca përmban 40 objekte në shtresën e jashtme dhe tri grupe të brendshme me nga tre objekte:
+
+- `[16, 27, 32]`
+- `[4, 11, 17]`
+- `[18, 23, 34]`
+
+Kufiri i llogaritur për kalimin më të lirë ndërmjet shtresave është 235.248 m/s; për kalimet direkte ndërmjet grupeve të ndryshme të brendshme është të paktën 1132.619 m/s. Kjo do të thotë se kalimet ndërmjet shtresave konsumojnë përjashtime, ndërsa transferimi direkt ndërmjet grupeve të brendshme nuk e plotëson as pragun 600 m/s. Katër ose më shumë blloqe të vizitave të brendshme kërkojnë së paku gjashtë kalime ndërmjet shtresave edhe kur të dy skajet e itinerarit janë të brendshme. Me vetëm pesë përjashtime, secili grup i brendshëm duhet të vizitohet si një bllok i pandërprerë.
+
+Grafi i nevojshëm i transferimeve normale në shtresën e jashtme përmban 28 nyje artikulimi. Ky fakt shpjegon pse ndryshimet e renditjes duhen bërë duke marrë parasysh lidhshmërinë e pjesës së mbetur të grafit.
+
+### Algoritmi fitues
+
+Metoda kontrakton secilin nga tre grupet e brendshme në një bllok, por provon të gjashtë permutacionet e mundshme të tij dhe ruan endpoint-et dhe buxhetet reale. Kërkimi i përparmë mban mbërritjen më të hershme; kërkimi i prapmë mban nisjen më të vonshme të përputhshme me afatin e caktuar.
+
+Për gjendje komplementare $(S,u,b,t)$ dhe $(\bar S,v,f,T_b)$, një ngjarje lidhëse me nisje $d$, mbërritje $a$ dhe klasë $k$ pranohet nëse:
+
+$$d\geq t,\qquad a\leq T_b,\qquad b+f+k\leq5.$$
 
 ```text
-[mission_duration, 0, 0, 0, 0]
+ndërto profilet e transferimeve dhe kontrakto tri grupet e brendshme
+për secilën topologji dhe afat të testuar:
+    F ← gjendjet e përparme, me mbërritje minimale
+    R ← gjendjet e prapme, me nisje maksimale
+    për çdo çift maskash komplementare në thellësitë e prerjes:
+        provo endpoint-et, burimet dhe transferimet lidhëse
+        nëse kronologjia dhe buxheti janë të realizueshme:
+            rikonstrukto itinerarin
+            rivlerëso me evaluatorin origjinal dhe auditin strikt
+    ruaj kandidatin më të mirë që kalon validimin
 ```
 
-All three packaged solutions have zero constraint violations.
+Rafinimi i dritareve kohore, rivlerësimi i kolonave dhe bashkimi i prefikseve me sufikse mundësuan një përmirësim nga 108.847700895 në 107.787689231 ditë. Në itinerarin fitues u ndryshuan gjashtë transferime të orientuara. Objekti 19 arrihet rreth 0.9211 ditë më herët sesa në itinerarin referues.
 
-## 12. Reproducibility
+### Rezultatet
 
-The final solution files are stored in the `solutions/` directory.
+| Treguesi | Vlera |
+|:--|--:|
+| Rekordi referues [ditë] | 108.847700895 |
+| Rekordi përfundimtar [ditë] | **107.787689231** |
+| Përmirësimi [ditë] | 1.060012 |
+| Koha e fluturimit [ditë] | 100.291993 |
+| Pritja dhe vonesa fillestare [ditë] | 7.495697 |
+| Përjashtimet sipas evaluatorit | 5/5 |
+| Δv maksimal sipas evaluatorit [m/s] | 599.999970001 |
 
-Their validation results were reproduced in a newly created Conda
-environment using the specified dependency versions.
+![Historia e optimizimit Easy](docs/figures/easy_convergence.png)
 
-SHA-256 hashes are generated during validation to verify solution
-file integrity.
+*Figura 1. Historia e optimizimit Easy.*
 
-Replaying a saved solution is distinct from independently discovering
-the same solution through a complete optimization campaign.
+![Shpërndarja e Δv për Easy](docs/figures/easy_delta_v.png)
 
-The historical search campaigns required significantly larger
-computational budgets than the bounded demonstration commands.
+*Figura 2. Shpërndarja e Δv për Easy.*
 
-## 13. Limitations and Future Work
+![Orbitat dhe renditja e vizitave Easy](docs/figures/easy_orbits_3d.png)
 
-The KTTSP search space remains extremely large, particularly for the
-Medium and Hard instances.
+*Figura 3. Orbitat dhe renditja e vizitave Easy.*
 
-The main limitations include:
+Kërkimet e përfunduara për afatet 101.653, 105 dhe 107.5 ditë nuk gjetën bashkim të realizueshëm në bankat e përdorura. Kjo nuk përjashton ekzistencën e zgjidhjeve më të mira në hapësirën e vazhdueshme të kohëve. Në një fazë të rafinimit, u konstatuan tetë dallime numerike mbi 0.0002 m/s ndërmjet llogaritjeve native dhe PyKEP; të gjitha 15,167 rreshtat e atij feedback-u u rivlerësuan me evaluatorin origjinal para ripërdorimit. Shih edhe kufizimin e kontrollit numerik alternativ në [seksionin e validimit](#validimi).
 
-- Time-dependent transfer feasibility.
-- Expensive Lambert problem evaluations.
-- Narrow feasible transfer windows.
-- Limited exception budgets.
-- Exponential growth of the discrete search space.
-- Dependence on heuristic pruning and candidate selection.
-- Incomplete event coverage caused by time discretization, flight-window
-  truncation and numerical nomination filters.
-- Continuous local optimization may converge to infeasible or locally
-  optimal schedules; relaxed proposals must not be counted as records.
+**Kodi dhe dokumentimi:** [`easy_subset_composition/`](easy_subset_composition/README.md) · [`fragment_join.py`](easy_subset_composition/fragment_join.py) · [`window_calendar.py`](easy_subset_composition/window_calendar.py) · [`SUMMARY.md`](easy_subset_composition/SUMMARY.md) · [Validimi i rekordit](easy_subset_composition/final/official-validation.json).
+---
 
-Future improvements may include adaptive transfer sampling, persistent
-transfer-event databases, more diverse Beam Search strategies,
-improved orbital decomposition and parallel optimization.
+<a name="medium"></a>
+## Analizë e optimizimit – Rasti Medium
 
-## 14. Additional Documentation
+### Dekompozimi orbital
 
-- [Easy algorithms and results](docs/EASY_SUMMARY.md)
-- [Medium algorithms and results](docs/MEDIUM_README.md)
-- [Hard solver documentation](hard_solver/README.md)
+Medium përmban 121 objekte në shtresën e jashtme dhe tri grupe të brendshme me nga 20 objekte. Kufiri minimal i kalimit ndërmjet shtresave është 282.860160 m/s, ndërsa ndërmjet grupeve të ndryshme të brendshme është 1552.989682 m/s. Si në Easy, buxheti i pesë përjashtimeve imponon që çdo grup i brendshëm të vizitohet në një bllok. Kur të dy skajet janë në grupet e brendshme, katër kalime ndërmjet shtresave lënë një përjashtim të lirë për një transferim tjetër.
 
-## 15. References and Acknowledgements
+### Nga ndërthurja e listave te ndarjet e përbashkëta
 
-- European Space Agency — Space Optimisation Competition 4 (SpOC-4).
-- PyKEP — Astrodynamics and trajectory optimization library.
-- PyGMO — Global optimization library.
-- SciPy — Scientific computing and numerical optimization.
+Në fazat fillestare u përdorën ndërthurja e listave të renditura (*ordered interleavings*), kërkimi me fronte dhe optimizimi i nënbashkësive. Në ndërthurjen e $k$ listave, gjendja përmban numrin e elementeve të konsumuara nga secila listë, listën e fundit dhe përjashtimet e përdorura.
 
-The original ESA problem definitions, orbital datasets and evaluation
-functions provide the foundation for this project.
+Metoda fituese përdor një graf të orientuar aciklik (DAG) të bashkësive të objekteve të jashtme të përfunduara dhe statusit të vizitës së grupit të mesëm të brendshëm. Për një kalim nga bashkësia $S$ te $T\supset S$, programimi dinamik viziton në çfarëdo renditjeje të realizueshme objektet e diferencës $T\setminus S$. Ai eksporton etiketat më të hershme për çdo objekt të fundit dhe buxhet të përdorur, jo vetëm rezultatin më të shpejtë të izoluar të grupit.
 
-The project focuses on developing algorithmic search and optimization
-strategies for solving the Keplerian Tomato Traveling Salesperson
-Problem.
+```text
+DAG ← bashkësitë e prefikseve dhe ndarjet nga renditjet kandidate
+L ← etiketat fillestare (bashkësia, statusi i grupit, endpoint, buxheti)
+për çdo nyje S në rend topologjik:
+    për çdo hark S → T:
+        U ← T \ S
+        W ← programimi dinamik i saktë i nënbashkësive të U
+             duke përdorur etiketat hyrëse të S
+        për çdo etiketë përfundimtare të W:
+            nëse mbërritja përmirëson etiketën në T:
+                ruaj mbërritjen dhe dëshminë e rikonstruktimit
+rikonstrukto itinerarin e plotë dhe kryej validimin strikt
+```
+
+Përfitimi kryesor është se ndarjet, endpoint-et, koha e vizitës së grupit të mesëm dhe përjashtimi i lirë optimizohen së bashku. Një relaksim i prapmë përdoret për të eliminuar gjendjet që nuk mund të plotësojnë afatin brenda modelit të bankës.
+
+### Rezultatet e kërkimit fitues
+
+| Treguesi | Vlera |
+|:--|--:|
+| Zgjidhja referuese para fushatës [ditë] | 153.293932865 |
+| Rekordi përfundimtar [ditë] | **146.730489028** |
+| Përmirësimi [ditë] | 6.563444 |
+| Transferime të ndryshuara | 86/180 |
+| Gjendje të shqyrtuara në kërkimin fitues | 54,744,464 |
+| Kërkime në profilet e transferimeve | 587,835,216 |
+| Koha e kërkimit fitues në CPU [s] | 143.92 |
+| Koha e fluturimit [ditë] | 138.204735 |
+| Pritja dhe vonesa fillestare [ditë] | 8.525754 |
+| Përjashtimet | 5/5 |
+| Δv maksimal [m/s] | 599.776343081 |
+
+Hyrja në grupin e mesëm të brendshëm ndodh në ditën 61.275625, kundrejt ditës 68.185534 në zgjidhjen referuese. Ky përmirësim i sinkronizimit ndihmoi në shkurtimin e itinerarit të plotë. Banka fituese e CPU-së përmbante 10,604,777 ngjarje në 9,367 profile të çifteve të orientuara dhe klasave të transferimit.
+
+| Faza e fushatës së fundit | Kohëzgjatja [ditë] |
+|:--|--:|
+| Zgjidhja referuese | 153.293932865 |
+| Rank frontier | 152.986562500 |
+| Kandidati i parë i përmirësuar nga DP e nënbashkësive | 150.038743204 |
+| Rezultati më i mirë i pilotit | 148.677302118 |
+| Kandidati nën pragun e vendit të tretë të listës referuese | 147.893667540 |
+| Ndarja fikse | 147.419623940 |
+| Ndarja e përbashkët (DAG) | **146.730489028** |
+
+![Historia e optimizimit Medium](docs/figures/medium_convergence.png)
+
+*Figura 4. Historia e optimizimit Medium.*
+
+![Shpërndarja e Δv për Medium](docs/figures/medium_delta_v.png)
+
+*Figura 5. Shpërndarja e Δv për Medium.*
+
+![Orbitat dhe renditja e vizitave Medium](docs/figures/medium_orbits_3d.png)
+
+*Figura 6. Orbitat dhe renditja e vizitave Medium.*
+
+Kërkimet për afatin 146.402 ditë nuk prodhuan zgjidhje të plotë në modelet e testuara. Kërkimet e dritareve me renditje fikse bënë 435,793 thirrje të Lambert-it në 84 dritare të nominuara pa gjetur ngjarje të re të pranueshme. Përmirësimi vendimtar erdhi nga ndryshimi i përbashkët i renditjes dhe i pikave të kalimit ndërmjet shtresave.
+
+**Kodi dhe dokumentimi:** [`medium_ordered_merge/`](medium_ordered_merge/README.md) · [`campaign.py`](medium_ordered_merge/campaign.py) · [Përmbledhja e fushatës](medium_ordered_merge/final/SUMMARY.md) · [Validimi i rekordit](medium_ordered_merge/final/official-validation.json).
+---
+
+<a name="hard"></a>
+## Analizë e optimizimit – Rasti Hard
+
+### Struktura orbitale dhe kufizimi i hapësirës së kërkimit
+
+Instanca Hard përmban 601 objekte në shtresën e jashtme dhe tri grupe të brendshme me nga 150 objekte. Në shtresën e jashtme, dy korridore inklinacioni lidhin grupet e dendura. Kufiri minimal fizik për një transferim ndërmjet shtresave është 282.7943 m/s; kufijtë ndërmjet çifteve të grupeve të brendshme janë 1551.7381, 2259.4305 dhe 1551.8641 m/s. Prandaj transferimet direkte ndërmjet grupeve të brendshme nuk lejohen. Një itinerar me katër kalime ndërmjet shtresave ka edhe një përjashtim të lirë.
+
+### Algoritmet dhe përmirësimi i itinerarit
+
+Enumerimi i plotë dhe DP-ja globale janë të papërballueshme për 1051 objekte. Ndërtuesi përdor dritare Lambert të matura, horizont kohor rrëshqitës dhe përzgjedhje të kandidatëve sipas fazës orbitale. Në korridoret e rralla përdor breza inklinacioni dhe beam search me mbivendosje: gjendja mban mbulimin, objektin e fundit dhe kohën më të hershme të gatishmërisë. Kërkimi adaptiv mban edhe informacionin për përjashtimet. Rindërtimi rajonal ndryshon renditjen dhe kohët e segmenteve problematike. Optimizimi përfundimtar Joint Clock rafinon bashkërisht kohët e nisjes dhe kohëzgjatjet në dritare të mbivendosura, duke ruajtur renditjen e itinerarit.
+
+```text
+grupo objektet sipas shtresës dhe inklinacionit
+ndërto itinerarin me beam search në korridore dhe përzgjedhje sipas fazës
+përzgjidh segmentet me potencial për përmirësim
+rindërto renditjen rajonale dhe kontrollo kronologjinë
+për çdo dritare të mbivendosur të itinerarit:
+    rafino së bashku nisjet dhe kohëzgjatjet
+    kontrollo kufijtë fizikë dhe kohorë
+ruaj vetëm zgjidhjet e realizueshme të verifikuara
+```
+
+Në linjën historike që çoi te rekordi, rindërtimi sipas fazës dhe riparimi rajonal u pasuan nga një rafinim i kohëve me dritare prej 18 transferimesh dhe mbivendosje prej tri transferimesh. Këto janë parametra të dokumentuar të atij eksperimenti, jo një garanci e optimumit. Rekordi i hershëm 313.8827826751339 ditë kalonte tolerancën e evaluatorit ESA, por kishte mbivendosje numerike nën një mikrosekondë. Skedari aktual prej 313.8827827412741 ditësh kalon edhe kontrollin strikt pa mbivendosje.
+
+### Vlerësimi i rezultateve
+
+| Treguesi | Vlera |
+|:--|--:|
+| Milestone-i i parë i dokumentuar [ditë] | 528.250500 |
+| Rezultati përfundimtar [ditë] | **313.882782741** |
+| Përmirësimi relativ | 40.58% |
+| Koha e fluturimit [ditë] | 297.706962 |
+| Pritja dhe vonesa fillestare [ditë] | 16.175821 |
+| Përjashtimet | 5/5 |
+| Δv maksimal [m/s] | 599.999988001 |
+
+![Historia e optimizimit Hard](docs/figures/hard_convergence.png)
+
+*Figura 7. Historia e optimizimit Hard.*
+
+![Shpërndarja e Δv për Hard](docs/figures/hard_delta_v.png)
+
+*Figura 8. Shpërndarja e Δv për Hard.*
+
+![Orbitat dhe renditja e vizitave Hard](docs/figures/hard_orbits_3d.png)
+
+*Figura 9. Orbitat dhe renditja e vizitave Hard.*
+
+**Dokumentimi i solver-it:** [`hard_solver/README.md`](hard_solver/README.md). Kodi [`solver.py`](hard_solver/solver.py), [`repair.py`](hard_solver/repair.py) dhe [`terminal.py`](hard_solver/terminal.py) përmban metodat e kërkimit. Opsioni 5 i menysë ekzekuton rafinimin Joint Clock nga zgjidhja aktuale, me buxhet të kufizuar.
+---
+
+<a name="rezultatet"></a>
+## Analiza krahasuese e rezultateve
+
+### Përmirësimi i kohëzgjatjes
+
+| Instanca | Milestone-i i parë i dokumentuar [ditë] | Rezultati final [ditë] | Ditë të kursyera | Reduktimi |
+|:--|--:|--:|--:|--:|
+| Easy | 116.117000 | 107.787689 | 8.329311 | 7.17% |
+| Medium | 200.891561 | 146.730489 | 54.161072 | 26.96% |
+| Hard | 528.250500 | 313.882783 | 214.367717 | 40.58% |
+
+Reduktimi relativ llogaritet me $100(T_{ref}-T_{final})/T_{ref}$. Pikat historike janë milestone të dokumentuara, jo iteracione me intervale të barabarta kohore; jo të gjitha kanë kaluar auditin strikt të versionit përfundimtar. Të dhënat e grafikëve gjenden në [`convergence_milestones.csv`](docs/figures/convergence_milestones.csv).
+
+### Progresi dhe përbërja kohore e misionit
+
+![Progresi i misioneve](docs/figures/mission_progress.png)
+
+*Figura 10. Progresi i misioneve.*
+
+Grafiku paraqet epokën e mbërritjes në funksion të përqindjes së objekteve të vizituara. Ai tregon ndryshimet në ritmin e vizitave përgjatë itinerarit; nuk është grafik i kohës së ekzekutimit të algoritmit.
+
+![Koha e fluturimit dhe pritjes](docs/figures/mission_time_breakdown.png)
+
+*Figura 11. Koha e fluturimit dhe pritjes.*
+
+Pritja është një variabël e dobishme në optimizim: një nisje pak më e vonshme mund të mundësojë një transferim me Δv më të ulët ose një kombinim më të mirë të transferimeve vijuese.
+
+### Ekzekutimi demonstrues i algoritmeve
+
+Në testin lokal të menysë finale, të tre algoritmet përfunduan me kod daljeje 0 dhe ruajtën rekordin fillestar strikt. Asnjë përmirësim i ri nuk u raportua.
+
+| Instanca | Algoritmi demonstrues | Buxheti i kërkimit [s] | Koha reale me përgatitje [s] | Puna e raportuar |
+|:--|:--|--:|--:|:--|
+| Easy | Timed Subset Composition | 5 | 15.599 | 228 ngjarje, 420/431 etiketa, 82 642 lookup-e, 8 bashkime të realizueshme |
+| Medium | Joint Partition Grid | 5 | 91.899 | 895 ngjarje të matura, 431 rreshta të mbajtur në atlas, 1 detyrë ndarjeje, 170 gjendje |
+| Hard | Joint Clock Refinement | 20 | 15.872 | Rafinim i kufizuar; numri i gjendjeve nuk u raportua |
+
+Këto janë matje të një ekzekutimi konkret, jo benchmark i krahasueshëm i tri instancave. Për Medium kërkimi i raportuar ishte 0.966 s, ndërsa koha totale përfshiu përgatitjen dhe ngarkesën e ekzekutimit. Meqë bankat demonstrative për Easy dhe Medium ndërtohen rreth itinerarit aktual, ato nuk përfaqësojnë gjithë hapësirën e kërkimit historik.
+
+### Krahasimi orientues me leaderboard-in
+
+Në listën referuese të përdorur gjatë kërkimeve, rezultati 107.787689 i Easy do të renditej i katërti dhe rezultati 146.730489 i Medium do të renditej i treti. Pragjet referuese për Easy (vendi i tretë: 101.653 ditë) dhe Medium (vendi i parë: 146.402 ditë) nuk u arritën. Ky është krahasim me një listë të furnizuar gjatë projektit, jo konfirmim i renditjes aktuale, dorëzimit zyrtar ose pranimit nga leaderboard-i i ESA-së. Nuk deklarohet pozicion i Hard pa të dhëna krahasuese.
+---
+
+<a name="gpu"></a>
+## Paralelizimi dhe performanca CPU/GPU
+
+Gjenerimi i kandidatëve të transferimit mund të paralelizohet sepse shumë kombinime të çifteve, epokave dhe kohëve të fluturimit vlerësohen në mënyrë të pavarur. GPU-të përdoren për filtrimin gjeometrik dhe provat numerike të Lambert-it; profilet e kompaktuara përdoren më pas në kërkimin kombinatorik. Kërkimet fituese përfundimtare të Easy dhe Medium përdorën bankat dhe llogaritjet lokale në CPU; eksperimentet e GPU-së përfaqësojnë punë të veçantë të gjenerimit dhe matjes së performancës.
+
+### Krahasimi i përputhur i filtrimit gjeometrik
+
+| Instanca | Kombinime | CPU [ms] | GPU [ms] | Përshpejtimi |
+|:--|--:|--:|--:|--:|
+| Easy | 536,250 | 74.071 | 56.501 | 1.311× |
+| Medium | 536,250 | 70.326 | 55.872 | 1.259× |
+
+![CPU kundrejt GPU për filtrimin gjeometrik](docs/figures/cpu_gpu_screening.png)
+
+*Figura 12. CPU kundrejt GPU për filtrimin gjeometrik.*
+
+Këto matje krahasojnë të njëjtën ngarkesë të filtrimit, jo tërë zgjidhësin Lambert ose algoritmin KTTSP.
+
+### Eksperimentet e gjenerimit të transferimeve
+
+| Fushata | Prova të përafërta Lambert | Koha më e gjatë e një GPU-je [s] |
+|:--|--:|--:|
+| Easy global | 909,659,155 | 220.794 |
+| Medium pilot | 152,678,124 | 36.169 |
+
+![Performanca e provave Lambert](docs/figures/gpu_lambert_throughput.png)
+
+*Figura 13. Performanca e provave Lambert.*
+
+Numri i provave përfshin rastet numerikisht të pazgjidhura. Në fushatën globale Easy, rrjeti i trashë përdorte interval 45 minuta, me rafinim të zgjedhur në 22.5 minuta dhe kohë maksimale të mostruar të fluturimit 12 ditë. Këto janë parametra eksperimentalë, jo kufizime të reja të problemit ESA.
+
+### Benchmark numerik në dy NVIDIA Tesla T4 — 7 dhjetor 2026
+
+| Treguesi | GPU 0 | GPU 1 |
+|:--|--:|--:|
+| Vlerësime | 2,621,440 | 2,621,440 |
+| Koha e pajisjes [s] | 1.923231 | 1.941613 |
+| Vlerësime/s | 1,363,040 | 1,350,135 |
+| Raste të mostrës së kontrollit | 960 | 960 |
+| Mospërputhje në numrin e degëve | 0 | 0 |
+| Gabimi maksimal i raportuar në Δv [m/s] | $1.54\times10^{-9}$ | $1.54\times10^{-9}$ |
+
+![Benchmark numerik Lambert në dy GPU](docs/figures/gpu_lambert_dec7_benchmark.png)
+
+*Figura 14. Benchmark numerik Lambert në dy GPU.*
+
+Shuma e normave individuale të dy pajisjeve është rreth **2.713 milionë vlerësime/s**. U kryen gjithsej 5,242,880 vlerësime dhe koha totale, përfshirë kompilimin, ishte 10.226741 s. Nëse përdoret kjo kohë totale, norma fund-më-fund e këtij benchmark-u është rreth 0.513 milionë vlerësime/s. Nuk raportohet përshpejtim Lambert ndaj CPU-së pa një matje identike në CPU. Gabimi i mostrës nuk garanton saktësinë e çdo transferimi të mundshëm.
+
+Burimet e matjeve: [`gpu_benchmark_measurements.csv`](docs/figures/gpu_benchmark_measurements.csv) dhe [`benchmark.json`](medium_ordered_merge/kaggle-benchmark-results/benchmark.json). Punët e reja private të prodhimit në GPU mbetën në radhë pa rezultate; nuk u atribuohen rekorde të reja.
+---
+
+<a name="vizualizimet"></a>
+## Vizualizimet orbitale 3D
+
+Vizualizimet statike dhe interaktive llogarisin pozicionet e objekteve në epokat e takimeve nga elementet Kepleriane dhe oraret e ruajtura. Ngjyra paraqet kohën e vizitës. Në instancat e mëdha, një nënbashkësi e orbitave vizatohet për lexueshmëri, ndërsa shënuesit e takimeve përfshijnë të gjitha objektet e vizituara.
+
+| Instanca | Figura statike | Vizualizimi interaktiv |
+|:--|:--|:--|
+| Easy | [PNG](docs/figures/easy_orbits_3d.png) | [HTML](docs/figures/easy_orbits_3d.html) |
+| Medium | [PNG](docs/figures/medium_orbits_3d.png) | [HTML](docs/figures/medium_orbits_3d.html) |
+| Hard | [PNG](docs/figures/hard_orbits_3d.png) | [HTML](docs/figures/hard_orbits_3d.html) |
+
+Për HTML-të, shkarkoni skedarin dhe hapeni në shfletues. Mund të rrotulloni modelin, të zmadhoni, të inspektoni objektet dhe të animoni progresin e misionit me kontrollet Play, Pause, Reset dhe slider-in kohor. Plotly është i integruar në HTML dhe mund të përdoret offline.
+
+**Shënim fizik:** vijat e ndërprera lidhin skematikisht pozicionet e vizitave; ato nuk janë trajektoret e propagimit të mjetit hapësinor ndërmjet takimeve. Animacioni paraqet progresin e takimeve të planifikuara, jo lëvizjen e vazhdueshme në trajektoret Lambert.
+---
+
+<a name="validimi"></a>
+## Validimi dhe korrektësia
+
+Çdo zgjidhje përfundimtare vlerësohet me evaluatorin origjinal dhe kontrollin shtesë strikt të projektit, duke verifikuar permutacionin, kufijtë kohorë, kronologjinë në floating-point dhe Decimal, kostot Δv dhe numrin e përjashtimeve.
+
+| Instanca | Vektori i fitness-it | Përjashtime | Δv max [m/s] |
+|:--|:--|--:|--:|
+| Easy | `[107.78768923052952, 0, 0, 0, 0]` | 5/5 | 599.999970001 |
+| Medium | `[146.73048902827972, 0, 0, 0, 0]` | 5/5 | 599.776343081 |
+| Hard | `[313.8827827412741, 0, 0, 0, 0]` | 5/5 | 599.999988001 |
+
+Të tre skedarët e paketuar kaluan `esa_valid` dhe `strict_valid` në ekzekutimin lokal. Vektorët me zero për penalitetet dëshmojnë përputhjen me kriteret e evaluatorit të përdorur, jo optimalitet global.
+
+**Kufizim i kontrollit fizik alternativ:** një implementim numerik i veçantë, jo evaluatori zyrtar, raportoi për të njëjtin skedar Easy shtatë përjashtime në vend të pesë, me dallime në transferimet `22 → 13` dhe `45 → 28`. Shkaku i këtij dallimi nuk është pajtuar ende me evaluatorin origjinal. Prandaj 107.787689 ditë raportohet si rezultat i vlefshëm sipas evaluatorit ESA të përdorur në projekt; nuk pretendohet se është verifikuar në mënyrë të pavarur nga një zgjidhës alternativ Lambert. Ky dallim kërkon hetim të mëtejshëm të degëve dhe konventave numerike, pa ndryshuar evaluatorin origjinal.
+
+```bash
+python -B main.py --instance all --mode validate --require-strict
+```
+
+SHA-256 i gjeneruar gjatë validimit mund të përdoret për të identifikuar saktësisht versionin e secilit skedar. Skedarët burimorë të rezultateve janë [`solutions/easy.json`](solutions/easy.json), [`solutions/medium.json`](solutions/medium.json) dhe [`solutions/hard.json`](solutions/hard.json).
+---
+
+<a name="perfundimet"></a>
+## Riprodhueshmëria, kufizimet dhe përfundimet
+
+### Riprodhueshmëria
+
+Duhet dalluar ndërmjet tri niveleve: (1) rivlerësimi i një zgjidhjeje të ruajtur, (2) ekzekutimi demonstrues i algoritmit mbi një bankë të kufizuar dhe (3) rizbulimi i rekordit përmes gjithë fushatës historike. Niveli i parë është verifikuar në WSL dhe dokumentimi ekzistues raporton riprodhim edhe në një mjedis Conda të krijuar rishtazi. Për nivelin e tretë, dokumentimi i eksperimenteve përmban argumentet, checkpoint-et dhe përshkrimet e bankave; përfundimi varet nga disponueshmëria e hyrjeve të mëdha, varësitë dhe buxheti llogaritës. Koha e ekzekutimit mund të ndryshojë sipas platformës dhe ngarkesës paralele.
+
+### Kufizimet
+
+- Realizueshmëria kohore nuk është e garantuar nga afërsia gjeometrike.
+- Bankat e ngjarjeve përfshijnë një numër të fundmë dritaresh, degësh dhe epokash të mostruara; mund të mungojnë transferime të realizueshme.
+- Beam search dhe DAG-u i ndarjeve kufizojnë hapësirën e kërkimit; një kërkim i saktë brenda kësaj hapësire nuk është provë e optimumit të vazhdueshëm global.
+- Optimizimi i vazhdueshëm mund të përfundojë në minimum lokal ose kandidat të parealizueshëm.
+- Dallimet ndërmjet implementimeve numerike kërkojnë rivlerësim të pavarur; kontrolli zyrtar dhe kontrolli alternativ për Easy nuk janë pajtuar plotësisht.
+- Krahasimet GPU vlejnë vetëm për ngarkesat e matura; nuk demonstrojnë përshpejtim të plotë të optimizimit KTTSP.
+
+### Përfundime
+
+Rezultatet ilustrojnë rëndësinë e shfrytëzimit të strukturës së problemit përpara zgjerimit të kërkimit. Në Easy, kontraktimi i grupeve të brendshme dhe bashkimi i nënbashkësive komplementare integruan më mirë kufizimet orbitale dhe kohore. Në Medium, optimizimi i përbashkët i ndarjeve, endpoint-eve dhe epokave të kalimeve mundësoi përmirësimin më të madh të fushatës së fundit. Në Hard, dekompozimi dhe kërkimi i kufizuar bënë të mundur trajtimin e një itinerari me më shumë se një mijë objekte.
+
+Projekti demonstron se kombinimi i filtrimit fizik, strukturave të përshtatshme të të dhënave, programimit dinamik dhe kërkimit heuristik mund të japë zgjidhje konkurruese sipas kriterit të evaluatorit, edhe kur kërkimi global është llogaritësisht i papërballueshëm. Zhvillimet e mëtejshme mund të synojnë mostrimin adaptiv të dritareve, bankat persistente, profile më të pasura, kontrollin e degëve Lambert dhe paralelizimin e kërkimit, si dhe vizualizimin e trajektoreve fizike të transferimit.
+---
+
+<a name="referencat"></a>
+## Referencat dhe mirënjohjet
+
+- European Space Agency (ESA), *Space Optimisation Competition 4 (SpOC-4)* — përkufizimi i problemit KTTSP, instancat orbitale dhe evaluatorët e shpërndarë me sfidën.
+- [PyKEP](https://github.com/esa/pykep) — bibliotekë e mekanikës orbitale dhe optimizimit të trajektoreve.
+- [PyGMO](https://esa.github.io/pygmo2/) — bibliotekë për optimizimin global.
+- [SciPy](https://scipy.org/), [NumPy](https://numpy.org/) — llogaritje shkencore dhe optimizim numerik.
+- [NetworkX](https://networkx.org/) — analiza e strukturave të grafeve.
+- [Matplotlib](https://matplotlib.org/), [Plotly](https://plotly.com/python/) — vizualizimi i të dhënave dhe orbitave.
+- Dokumentimi teknik i projektit: [Easy](easy_subset_composition/README.md), [Medium](medium_ordered_merge/README.md), [Hard](hard_solver/README.md) dhe [launcher-i](docs/LAUNCHER.md).
+
+Përkufizimet, të dhënat dhe evaluatorët origjinalë të ESA-së janë baza e këtij projekti. Gjatë zhvillimit dhe dokumentimit është përdorur edhe asistencë nga mjete të inteligjencës artificiale. Rezultatet e raportuara dallojnë matjet e ekzekutuara, kandidatët e refuzuar dhe kufizimet e metodave; rekordet përfundimtare janë kontrolluar me evaluatorin origjinal të projektit.
