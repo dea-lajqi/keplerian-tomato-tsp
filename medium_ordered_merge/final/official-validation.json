@@ -1,0 +1,22 @@
+{
+  "instance": "medium",
+  "record": "medium_ordered_merge/final/medium_strict_146.73048902827972.json",
+  "sha256": "14b65e2b22daf77c8966550e75cbfe8cc3e8baf9b82a5c7d24e9d79eec4f446b",
+  "fitness": [
+    146.73048902827972,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "esa_valid": true,
+  "strict_valid": true,
+  "visited": 181,
+  "exceptions": 5,
+  "exception_budget": 5,
+  "max_dv_m_s": 599.7763430814707,
+  "negative_waits_float": 0,
+  "negative_waits_decimal": 0,
+  "max_overlap_seconds": 0.0,
+  "exception_cap_excess_m_s": 0.0
+}
