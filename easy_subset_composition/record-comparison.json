@@ -1,0 +1,741 @@
+{
+  "record": "easy_subset_composition/run-tighter-deadlines/01/107.7876892305295-0362bf36b0.json",
+  "validation": {
+    "fitness": [
+      107.78768923052952,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "esa_valid": true,
+    "strict_valid": true,
+    "visited": 49,
+    "exceptions": 5,
+    "exception_budget": 5,
+    "max_dv_m_s": 599.9999700007214,
+    "negative_waits_float": 0,
+    "negative_waits_decimal": 0,
+    "max_overlap_seconds": 0.0,
+    "exception_cap_excess_m_s": 0.0
+  },
+  "reference_days": 108.84770089476409,
+  "changed_directed_pairs": 6,
+  "target_19": {
+    "leg": 29,
+    "pair": [
+      11,
+      19
+    ],
+    "delta_v": 599.9998500035094,
+    "departure": 65.03699109687872,
+    "arrival": 65.4526447384136,
+    "original_arrival_at_target": 66.37371625356127,
+    "new_directed_pair": false,
+    "measured_input_matches": [
+      "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+    ]
+  },
+  "legs": [
+    {
+      "leg": 0,
+      "pair": [
+        18,
+        34
+      ],
+      "delta_v": 99.99997404719782,
+      "departure": 0.0902852191188534,
+      "arrival": 0.5027384690273519,
+      "original_arrival_at_target": 0.5027607205472514,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 1,
+      "pair": [
+        34,
+        23
+      ],
+      "delta_v": 99.99998842607425,
+      "departure": 0.5027385474579598,
+      "arrival": 0.5284820081642153,
+      "original_arrival_at_target": 0.5285238681916699,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 2,
+      "pair": [
+        23,
+        10
+      ],
+      "delta_v": 599.9999700007214,
+      "departure": 0.5508626458457858,
+      "arrival": 0.894117767324813,
+      "original_arrival_at_target": 0.894134153934567,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 3,
+      "pair": [
+        10,
+        12
+      ],
+      "delta_v": 99.99997017226964,
+      "departure": 0.8941177681295202,
+      "arrival": 1.8557827614982516,
+      "original_arrival_at_target": 1.8558162920026142,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 4,
+      "pair": [
+        12,
+        46
+      ],
+      "delta_v": 99.99990725569558,
+      "departure": 1.8557828177140183,
+      "arrival": 2.978713705815257,
+      "original_arrival_at_target": 2.978755634398358,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 5,
+      "pair": [
+        46,
+        41
+      ],
+      "delta_v": 99.9999166689656,
+      "departure": 3.3090712387449184,
+      "arrival": 6.306688197989151,
+      "original_arrival_at_target": 6.306710519846209,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 6,
+      "pair": [
+        41,
+        2
+      ],
+      "delta_v": 99.99991848921863,
+      "departure": 6.341100856141004,
+      "arrival": 7.132004766074697,
+      "original_arrival_at_target": 7.132027056073354,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 7,
+      "pair": [
+        2,
+        25
+      ],
+      "delta_v": 99.99991752692095,
+      "departure": 7.401551840739834,
+      "arrival": 11.862839063388574,
+      "original_arrival_at_target": 11.86286136763173,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 8,
+      "pair": [
+        25,
+        22
+      ],
+      "delta_v": 99.99991630739898,
+      "departure": 11.9509201530853,
+      "arrival": 15.056873174923075,
+      "original_arrival_at_target": 15.056895504116712,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 9,
+      "pair": [
+        22,
+        13
+      ],
+      "delta_v": 98.67857883327216,
+      "departure": 16.38155138280988,
+      "arrival": 17.414727855978033,
+      "original_arrival_at_target": 17.414734005904158,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 10,
+      "pair": [
+        13,
+        20
+      ],
+      "delta_v": 99.99991925287173,
+      "departure": 17.45937646707345,
+      "arrival": 22.167948986245015,
+      "original_arrival_at_target": 22.16797126774539,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 11,
+      "pair": [
+        20,
+        40
+      ],
+      "delta_v": 99.99991509482302,
+      "departure": 22.30678513348692,
+      "arrival": 26.330127783339705,
+      "original_arrival_at_target": 26.33015008131011,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 12,
+      "pair": [
+        40,
+        44
+      ],
+      "delta_v": 99.99991578136945,
+      "departure": 26.65602216091568,
+      "arrival": 31.4610650581402,
+      "original_arrival_at_target": 31.4610873297028,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 13,
+      "pair": [
+        44,
+        5
+      ],
+      "delta_v": 99.9999154171421,
+      "departure": 31.67508216149413,
+      "arrival": 34.751885093528,
+      "original_arrival_at_target": 34.7519073736367,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 14,
+      "pair": [
+        5,
+        47
+      ],
+      "delta_v": 99.99991296058624,
+      "departure": 35.041511543913636,
+      "arrival": 39.7546261766644,
+      "original_arrival_at_target": 39.75464860731604,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 15,
+      "pair": [
+        47,
+        36
+      ],
+      "delta_v": 99.99991604488658,
+      "departure": 39.835501608842776,
+      "arrival": 42.890568655472606,
+      "original_arrival_at_target": 42.890590922226096,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 16,
+      "pair": [
+        36,
+        31
+      ],
+      "delta_v": 99.99991618435863,
+      "departure": 43.04376357945269,
+      "arrival": 46.15121458213535,
+      "original_arrival_at_target": 46.15123684625428,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 17,
+      "pair": [
+        31,
+        37
+      ],
+      "delta_v": 99.99985000912139,
+      "departure": 46.39960039573577,
+      "arrival": 51.09033755685714,
+      "original_arrival_at_target": 64.42314703088476,
+      "new_directed_pair": true,
+      "measured_input_matches": []
+    },
+    {
+      "leg": 18,
+      "pair": [
+        37,
+        30
+      ],
+      "delta_v": 599.9998500028975,
+      "departure": 51.20649708422244,
+      "arrival": 51.35269513258844,
+      "original_arrival_at_target": 47.10324258521284,
+      "new_directed_pair": true,
+      "measured_input_matches": []
+    },
+    {
+      "leg": 19,
+      "pair": [
+        30,
+        29
+      ],
+      "delta_v": 99.99995004763231,
+      "departure": 51.35455449682248,
+      "arrival": 53.430299743874315,
+      "original_arrival_at_target": 49.459690965843635,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 20,
+      "pair": [
+        29,
+        45
+      ],
+      "delta_v": 99.99928447575755,
+      "departure": 53.65625,
+      "arrival": 54.25674851046072,
+      "original_arrival_at_target": 49.6392163170469,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-normal-pilot/events-window.npz"
+      ]
+    },
+    {
+      "leg": 21,
+      "pair": [
+        45,
+        28
+      ],
+      "delta_v": 48.83498397953612,
+      "departure": 54.263671875,
+      "arrival": 55.31105859385,
+      "original_arrival_at_target": 53.78244523534664,
+      "new_directed_pair": true,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 22,
+      "pair": [
+        28,
+        15
+      ],
+      "delta_v": 98.20193804658138,
+      "departure": 55.469377831891045,
+      "arrival": 56.98823528239886,
+      "original_arrival_at_target": 52.58568138036718,
+      "new_directed_pair": true,
+      "measured_input_matches": []
+    },
+    {
+      "leg": 23,
+      "pair": [
+        15,
+        1
+      ],
+      "delta_v": 99.99926703952765,
+      "departure": 56.990234375,
+      "arrival": 58.28664453135,
+      "original_arrival_at_target": 54.333096562554466,
+      "new_directed_pair": true,
+      "measured_input_matches": [
+        "easy_subset_composition/run-normal-pilot/events-window.npz"
+      ]
+    },
+    {
+      "leg": 24,
+      "pair": [
+        1,
+        48
+      ],
+      "delta_v": 99.99985000160098,
+      "departure": 58.293991146224506,
+      "arrival": 61.329596482587924,
+      "original_arrival_at_target": 57.50323063182781,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 25,
+      "pair": [
+        48,
+        9
+      ],
+      "delta_v": 99.99985002458828,
+      "departure": 61.53066561861374,
+      "arrival": 63.63577712928814,
+      "original_arrival_at_target": 59.72276353320039,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 26,
+      "pair": [
+        9,
+        4
+      ],
+      "delta_v": 599.9992901786005,
+      "departure": 63.71875,
+      "arrival": 64.26093788782684,
+      "original_arrival_at_target": 64.9414042909835,
+      "new_directed_pair": true,
+      "measured_input_matches": [
+        "easy_subset_composition/run-phase-reset/events-window.npz"
+      ]
+    },
+    {
+      "leg": 27,
+      "pair": [
+        4,
+        17
+      ],
+      "delta_v": 99.76498062003725,
+      "departure": 64.34808753988834,
+      "arrival": 64.55302671272973,
+      "original_arrival_at_target": 65.13772958745359,
+      "new_directed_pair": false,
+      "measured_input_matches": []
+    },
+    {
+      "leg": 28,
+      "pair": [
+        17,
+        11
+      ],
+      "delta_v": 99.99919649942342,
+      "departure": 64.5537109375,
+      "arrival": 65.03531481132971,
+      "original_arrival_at_target": 65.6247645149299,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-phase-reset/events-window.npz"
+      ]
+    },
+    {
+      "leg": 29,
+      "pair": [
+        11,
+        19
+      ],
+      "delta_v": 599.9998500035094,
+      "departure": 65.03699109687872,
+      "arrival": 65.4526447384136,
+      "original_arrival_at_target": 66.37371625356127,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 30,
+      "pair": [
+        19,
+        43
+      ],
+      "delta_v": 99.99995020775694,
+      "departure": 65.69657473006728,
+      "arrival": 67.63002374991822,
+      "original_arrival_at_target": 68.35734615478974,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 31,
+      "pair": [
+        43,
+        0
+      ],
+      "delta_v": 99.99995175697748,
+      "departure": 67.92049515864652,
+      "arrival": 69.84403618093518,
+      "original_arrival_at_target": 70.54711354314765,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 32,
+      "pair": [
+        0,
+        39
+      ],
+      "delta_v": 99.99988504523743,
+      "departure": 70.2650085958507,
+      "arrival": 71.60439482441977,
+      "original_arrival_at_target": 72.13178726886476,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 33,
+      "pair": [
+        39,
+        8
+      ],
+      "delta_v": 99.99995184687234,
+      "departure": 72.04760011834715,
+      "arrival": 73.36211270398961,
+      "original_arrival_at_target": 73.78092918421915,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 34,
+      "pair": [
+        8,
+        38
+      ],
+      "delta_v": 99.99995052066834,
+      "departure": 73.52852651227016,
+      "arrival": 77.77800152981986,
+      "original_arrival_at_target": 78.56561963442954,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 35,
+      "pair": [
+        38,
+        24
+      ],
+      "delta_v": 99.9998500147079,
+      "departure": 77.94574245116137,
+      "arrival": 82.27105154562388,
+      "original_arrival_at_target": 83.12168706422003,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 36,
+      "pair": [
+        24,
+        6
+      ],
+      "delta_v": 99.99985000000234,
+      "departure": 82.55895749255939,
+      "arrival": 88.99881905633289,
+      "original_arrival_at_target": 89.75822314647513,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 37,
+      "pair": [
+        6,
+        35
+      ],
+      "delta_v": 99.9998500002005,
+      "departure": 89.25233781429253,
+      "arrival": 92.34221717730668,
+      "original_arrival_at_target": 93.05800718449815,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 38,
+      "pair": [
+        35,
+        26
+      ],
+      "delta_v": 99.99995110740525,
+      "departure": 92.49757310494634,
+      "arrival": 95.55352655610444,
+      "original_arrival_at_target": 96.42153839255236,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 39,
+      "pair": [
+        26,
+        21
+      ],
+      "delta_v": 99.99985003844677,
+      "departure": 95.88618270385251,
+      "arrival": 98.98537668251345,
+      "original_arrival_at_target": 99.64015898542813,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-measured-feedback/events-replayed.npz"
+      ]
+    },
+    {
+      "leg": 40,
+      "pair": [
+        21,
+        7
+      ],
+      "delta_v": 99.7425841876115,
+      "departure": 99.14438751190445,
+      "arrival": 101.18153437366772,
+      "original_arrival_at_target": 102.04352522662717,
+      "new_directed_pair": false,
+      "measured_input_matches": []
+    },
+    {
+      "leg": 41,
+      "pair": [
+        7,
+        3
+      ],
+      "delta_v": 99.45395564859922,
+      "departure": 101.1867708553831,
+      "arrival": 101.42583630666685,
+      "original_arrival_at_target": 102.68056420068562,
+      "new_directed_pair": false,
+      "measured_input_matches": []
+    },
+    {
+      "leg": 42,
+      "pair": [
+        3,
+        33
+      ],
+      "delta_v": 99.99928302115185,
+      "departure": 101.4296875,
+      "arrival": 104.35777301893698,
+      "original_arrival_at_target": 105.68566724946521,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-normal-pilot/events-window.npz"
+      ]
+    },
+    {
+      "leg": 43,
+      "pair": [
+        33,
+        42
+      ],
+      "delta_v": 99.99995007066599,
+      "departure": 104.365,
+      "arrival": 105.42724378751151,
+      "original_arrival_at_target": 106.76317492264998,
+      "new_directed_pair": false,
+      "measured_input_matches": []
+    },
+    {
+      "leg": 44,
+      "pair": [
+        42,
+        14
+      ],
+      "delta_v": 99.99928804959288,
+      "departure": 105.427734375,
+      "arrival": 106.62914140329825,
+      "original_arrival_at_target": 107.96334393354068,
+      "new_directed_pair": false,
+      "measured_input_matches": [
+        "easy_subset_composition/run-normal-pilot/events-window.npz"
+      ]
+    },
+    {
+      "leg": 45,
+      "pair": [
+        14,
+        16
+      ],
+      "delta_v": 599.9999500006364,
+      "departure": 106.63866846153805,
+      "arrival": 107.22260405863109,
+      "original_arrival_at_target": 108.32670436686293,
+      "new_directed_pair": false,
+      "measured_input_matches": []
+    },
+    {
+      "leg": 46,
+      "pair": [
+        16,
+        27
+      ],
+      "delta_v": 99.89188978380383,
+      "departure": 107.22332788892706,
+      "arrival": 107.38686851771871,
+      "original_arrival_at_target": 108.44867284463976,
+      "new_directed_pair": false,
+      "measured_input_matches": []
+    },
+    {
+      "leg": 47,
+      "pair": [
+        27,
+        32
+      ],
+      "delta_v": 99.99981045078843,
+      "departure": 107.38699646055701,
+      "arrival": 107.78768923052952,
+      "original_arrival_at_target": 108.84770089476409,
+      "new_directed_pair": false,
+      "measured_input_matches": []
+    }
+  ]
+}

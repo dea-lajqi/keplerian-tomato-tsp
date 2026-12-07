@@ -1,0 +1,139 @@
+{
+  "closed_at": "2026-12-07T15:34:44.310137+01:00",
+  "final_record": "easy_subset_composition/final/easy_strict_107.78768923052952.json",
+  "strict_days": 107.78768923052952,
+  "improvement_days": 1.0600116642345654,
+  "rank_against_supplied_leaderboard": 4,
+  "official_validation": "easy_subset_composition/final/official-validation.json",
+  "distinct_strict_validated_hashes": 67,
+  "active_local_campaign_processes": [],
+  "source_sha256": {
+    "compare_record.py": "c984d24d6b77cc73feba751c458c237c8609f58c9973faffc66a847ba475f614",
+    "fragment_join.cpp": "1ccecb2b669a5542b867a7e553be07fd3755d5abb503db13ca1f9333141a857b",
+    "fragment_join.py": "3b86dc784af3d23829203608ada84f0c4c5c8bb3e6b3fcea192fa200354e0b3a",
+    "phase_pressure.py": "5629b9534e819df61643c8325db13007bf7974aa06ee185ae12d6631f21941a8",
+    "prepare_gpu.py": "2e375c200a06c410d8c25d60ff5fc544f543f355e41fa5dc72e2db8516f43021",
+    "replay_columns.py": "fee05f6bd0740082ac15447cff4a803889bdcbb6b1f4b457197e2bfdfe6095d8",
+    "reproduce.sh": "6b8537243e9bade2445eac1e03ecd961b8cfc643d1e1206150617d3cd3c92a31",
+    "restore_clocks.py": "04a215c47505adabb46a1252d90f3e16e8ca76a5aa5417588b3b9b8f42f08689",
+    "shell_topologies.py": "b9e61f87e80d29e3f8dbd94ac30517cb7dac49f30e5c5f4da113943d07aa6726",
+    "suffix_join.py": "b9c033ac774fd782e5a1f5c3b62b27b7bc71269906f773e56138377702de4ee0",
+    "window_calendar.cpp": "b6b7c9efbb2d1adef1b1d7901c5e609a08bb8c900066e4bbbd25b76d044336dd",
+    "window_calendar.py": "b3a3b35d06235a6e290a83119bc25513e172d6e4689b1aa637c4abc28256035f"
+  },
+  "input_sha256": {
+    "/home/dea_lajqi/kttsp-runs/easy-breakthrough/easy-global-compact.npz": "8684f9526aec28cd48b5ec37287ade624243dabbdafc7fb1a40ccaa728d685f0",
+    "/home/dea_lajqi/kttsp-runs/easy-hybrid-90m-20261206-e82c7f/archived-events.npz": "fe3bb0be472ec7d06da72c95e6e0e75fbfe7b2e7247461bd878370cb43ebf381",
+    "data/spoc4/kttsp/problems/easy.kttsp": "175256ac98ba2f557bcf889c0462a1ddf2316cb7452a6673e2313444dab55d53",
+    "easy_suffix_research/108.84770089476409.json": "3fb8f87408bf92b76225af7b8b5b25704b9a4bd5609706cc290ed8d723dec371",
+    "medium_ordered_merge/final/medium_strict_146.73048902827972.json": "14b65e2b22daf77c8966550e75cbfe8cc3e8baf9b82a5c7d24e9d79eec4f446b"
+  },
+  "kaggle": {
+    "checked_at": "2026-12-07T15:32:39.446052+01:00",
+    "before": {
+      "notebook": "dealajqi/easy-window-calendar-20261207",
+      "notebook_id": 150276903,
+      "version": 1,
+      "status": "KernelWorkerStatus.QUEUED",
+      "private": true,
+      "log_bytes": 0,
+      "output_files": 0
+    },
+    "after": {
+      "get_kernel": 403,
+      "get_kernel_session_status": 403
+    },
+    "action": "Removed the empty queued Easy production notebook after verifying the saved source and private metadata",
+    "local_source": "easy_subset_composition/kaggle-window-atlas/atlas.py",
+    "benchmark": "medium_ordered_merge/kaggle-benchmark-results/benchmark.json"
+  },
+  "final_runs": {
+    "run-fragment-final": [
+      {
+        "deadline": 101.652999999,
+        "best": 108.84770089476409,
+        "engine": "FRAGMENT COMPLETE 1 1 labels 257159 266152 lookups 43200744 pruned 11140797 intersections 6 feasible 0 windows 0 0 drafts 0",
+        "candidates": 0,
+        "windows": 0,
+        "drafts": 0,
+        "seconds": 48.73555902598309
+      },
+      {
+        "deadline": 108.771999999,
+        "best": 108.7719,
+        "engine": "FRAGMENT COMPLETE 1 1 labels 260079 269934 lookups 43425674 pruned 11202753 intersections 710 feasible 16 windows 79 77 drafts 0",
+        "candidates": 16,
+        "windows": 77,
+        "drafts": 0,
+        "seconds": 76.93279696200625
+      },
+      {
+        "deadline": 108.8477008947641,
+        "best": 108.7719,
+        "engine": "FRAGMENT COMPLETE 1 1 labels 260088 269958 lookups 43427384 pruned 11203261 intersections 1013 feasible 34 windows 110 105 drafts 0",
+        "candidates": 34,
+        "windows": 105,
+        "drafts": 0,
+        "seconds": 48.906028190016514
+      }
+    ],
+    "run-tighter-deadlines": [
+      {
+        "deadline": 106.7526665497,
+        "best": 108.84770089476409,
+        "engine": "FRAGMENT COMPLETE 1 1 labels 259414 268971 lookups 43383514 pruned 11191004 intersections 304 feasible 0 windows 44 42 drafts 0",
+        "candidates": 0,
+        "windows": 42,
+        "drafts": 0,
+        "seconds": 47.56982661600341
+      },
+      {
+        "deadline": 107.78768923058,
+        "best": 107.78768923052952,
+        "engine": "FRAGMENT COMPLETE 1 1 labels 259785 269534 lookups 43409264 pruned 11197800 intersections 628 feasible 16 windows 79 77 drafts 0",
+        "candidates": 16,
+        "windows": 77,
+        "drafts": 0,
+        "seconds": 72.75447442400036
+      },
+      {
+        "deadline": 108.45,
+        "best": 107.78768923052952,
+        "engine": "FRAGMENT COMPLETE 1 1 labels 259947 269699 lookups 43418184 pruned 11200996 intersections 636 feasible 16 windows 79 77 drafts 0",
+        "candidates": 16,
+        "windows": 77,
+        "drafts": 0,
+        "seconds": 75.27508307201788
+      },
+      {
+        "deadline": 108.77189999,
+        "best": 107.78768923052952,
+        "engine": "FRAGMENT COMPLETE 1 1 labels 260079 269934 lookups 43425674 pruned 11202753 intersections 710 feasible 16 windows 79 77 drafts 0",
+        "candidates": 16,
+        "windows": 77,
+        "drafts": 0,
+        "seconds": 75.10452350298874
+      }
+    ],
+    "run-record-followup": [
+      {
+        "deadline": 105.0,
+        "best": 108.84770089476409,
+        "engine": "FRAGMENT COMPLETE 1 1 labels 305414 307711 lookups 51700810 pruned 13900650 intersections 154 feasible 0 windows 17 17 drafts 0",
+        "candidates": 0,
+        "windows": 17,
+        "drafts": 0,
+        "seconds": 50.0374105279916
+      },
+      {
+        "deadline": 107.499999999,
+        "best": 108.84770089476409,
+        "engine": "FRAGMENT COMPLETE 1 1 labels 315221 318182 lookups 52903310 pruned 14292796 intersections 818 feasible 0 windows 64 62 drafts 10",
+        "candidates": 0,
+        "windows": 62,
+        "drafts": 10,
+        "seconds": 53.393978959007654
+      }
+    ]
+  }
+}
