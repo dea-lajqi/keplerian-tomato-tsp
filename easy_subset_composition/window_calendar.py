@@ -93,7 +93,9 @@ def jobs(udp,args):
                 if first<=end:
                     yield a,b,first,end,1,max(0,int((hi-lo-.001)*t)+1),cap
         return
-    anchors=clocks([INCUMBENT,DIAGNOSTIC,*args.anchor])
+    if args.mode=='special':
+        references=[path for path in (INCUMBENT,DIAGNOSTIC) if path.is_file()]+args.anchor
+        anchors=clocks(references or [ROOT/'solutions/easy.json'])
     step=args.stride
     for a,b in np.argwhere(floor<=(100 if args.mode=='normal' else 600)):
         a,b=int(a),int(b)

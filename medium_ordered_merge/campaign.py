@@ -20,7 +20,6 @@ from main import audit, candidate_schedule, load_evaluator, read_record
 N=181
 INCUMBENT=ROOT/'records/medium/medium_strict_153.293932865065.json'
 RESEARCH=ROOT/'medium_global_research'
-REFERENCE=153.2939328650647
 ARC_DTYPE=np.dtype([('departure','<f8'),('release','<f8'),('witness','<u4'),('reserved','<u4')])
 
 
@@ -98,11 +97,11 @@ def atlas(args):
             rows[a,b].extend(map(tuple,segment[:,2:5]))
         total+=len(stored)
         print('PRIOR ATLAS',args.prior_atlas,'retained',len(stored),flush=True)
-    for path in (source_banks() if not args.prior_atlas else [])+args.bank:
+    for path in (source_banks() if not args.prior_atlas and not args.explicit_inputs else [])+args.bank:
         count=raw_groups(rows,path,args.horizon)
         total+=count
         print('INPUT',path,'events',count,flush=True)
-    for path in source_records()+args.anchor:
+    for path in ([] if args.explicit_inputs else source_records())+args.anchor:
         print('WITNESS',path,reference_rows(rows,udp,path),flush=True)
     for path in args.partial:
         print('PARTIAL',path,reference_rows(rows,udp,path,True),flush=True)
@@ -137,6 +136,8 @@ def atlas(args):
                     np.array([0 if events is None else len(events)],dtype='<u4').tofile(stream)
                     if events is not None:
                         events.tofile(stream)
+    if not data:
+        raise ValueError('No usable transfer events or anchor legs in the atlas')
     np.save(out/'witnesses.npy',np.concatenate(data),allow_pickle=False)
     summary={'input_rows':total,'profile_count':len(compact),'retained_rows':offset,'horizon':args.horizon,
              'command':sys.argv}
@@ -567,6 +568,9 @@ def publish(directory,solution,score):
 
 
 def snapshot(args):
+    if args.limit is None:
+        _,reference,_=read_record('medium',INCUMBENT)
+        args.limit=reference['dep'][-1]+reference['tof'][-1]
     data=np.load(args.atlas/'witnesses.npy',mmap_mode='r')
     options=[]
     with (args.run/'candidate_indices.txt').open() as stream:
@@ -593,13 +597,18 @@ def snapshot(args):
 
 
 def search(args):
-    args.out.mkdir(parents=True,exist_ok=False)
-    (args.out/'command.json').write_text(json.dumps(sys.argv,indent=2)+'\n')
     udp=load_evaluator('medium')
-    _,reference,_=read_record('medium',INCUMBENT)
+    args.seed_record=args.seed_record or (ROOT/'solutions/medium.json' if args.explicit_inputs else INCUMBENT)
+    reference_file=args.reference or (args.seed_record if args.explicit_inputs else INCUMBENT)
+    _,reference,_=read_record('medium',reference_file)
     pres, _ = audit(udp,reference)
     if not pres['strict_valid']:
-        raise RuntimeError('Reference replay failed')
+        raise ValueError('The search reference must pass strict validation')
+    baseline=pres['fitness'][0]
+    if args.deadline is None:
+        args.deadline=baseline+1e-10
+    args.out.mkdir(parents=True,exist_ok=False)
+    (args.out/'command.json').write_text(json.dumps(sys.argv,indent=2)+'\n')
     _,current,_=read_record('medium',args.seed_record)
     old=np.r_[0,np.array(current['dep'])+current['tof']]
     duration=np.diff(old)
@@ -610,7 +619,7 @@ def search(args):
     weights=weights/weights.sum()
     regions=np.unique(np.r_[np.argsort(magnitude)[-18:],np.arange(15,N-5,6)])
     donors=[]
-    for path in source_records()+args.donor+[args.seed_record]:
+    for path in ([] if args.explicit_inputs else source_records())+args.donor+[args.seed_record]:
         _,s,_=read_record('medium',path)
         if s['path'] not in donors:
             donors.append(s['path'])
@@ -677,7 +686,7 @@ def search(args):
         elif args.family=='cover':
             command.extend(('-3',str(args.grid_step),str(args.jitter),str(args.tail_span)))
         subprocess.run(command,stdout=raw,stderr=log,check=True)
-    strict_best=REFERENCE
+    strict_best=baseline
     stats=defaultdict(lambda:[0,0,0,0,math.inf])
     nominees=[]
     seen=set()
@@ -705,11 +714,11 @@ def search(args):
     with (args.out/'audits.jsonl').open('x') as stream:
         selection=nominees[:args.audit_limit] if args.audit_limit else nominees
         for s,i,ids in selection:
-            if s>=REFERENCE and best_order is not None and retained>=args.retain:
+            if s>=baseline and best_order is not None and retained>=args.retain:
                 break
             witnesses=data[list(ids)]
             order=(int(witnesses[0,0]),*witnesses[:,1].astype(int).tolist())
-            if s>=REFERENCE and order in donor_orders:
+            if s>=baseline and order in donor_orders:
                 continue
             result,decision=replay_candidate(stream,{'id':i,'score':s,'rows':witnesses},udp)
             if result is not None and i==nominees[0][1] and args.budget>5:
@@ -725,7 +734,7 @@ def search(args):
                     with (args.out/'best_verified.json').open('x') as record:
                         json.dump(best_order,record,indent=2)
                 score=decision['fitness'][0]
-                if score<REFERENCE:
+                if score<baseline:
                     filename=publish(args.out,result,score)
                     if score<strict_best:
                         strict_best=score
@@ -746,6 +755,7 @@ def main():
     prepare.add_argument('--anchor',type=Path,action='append',default=[])
     prepare.add_argument('--partial',type=Path,action='append',default=[])
     prepare.add_argument('--horizon',type=float,default=165)
+    prepare.add_argument('--explicit-inputs',action='store_true',help='Build with supplied banks and anchors only')
     incremental=commands.add_parser('augment')
     incremental.add_argument('--out',type=Path,required=True)
     incremental.add_argument('--prior-atlas',type=Path,required=True)
@@ -754,9 +764,11 @@ def main():
     run=commands.add_parser('search')
     run.add_argument('--out',type=Path,required=True)
     run.add_argument('--atlas',type=Path,required=True)
-    run.add_argument('--seed-record',type=Path,default=INCUMBENT)
+    run.add_argument('--seed-record',type=Path)
     run.add_argument('--donor',type=Path,action='append',default=[])
-    run.add_argument('--deadline',type=float,default=REFERENCE+1e-10)
+    run.add_argument('--deadline',type=float)
+    run.add_argument('--reference',type=Path,help='Strict solution to use as the baseline')
+    run.add_argument('--explicit-inputs',action='store_true',help='Use only the seed and explicit donors')
     run.add_argument('--tasks',type=int,default=8000)
     run.add_argument('--cells',type=int,default=380000)
     run.add_argument('--workers',type=int,default=8)
@@ -779,7 +791,7 @@ def main():
     checkpoint.add_argument('--atlas',type=Path,required=True)
     checkpoint.add_argument('--run',type=Path,required=True)
     checkpoint.add_argument('--out',type=Path,required=True)
-    checkpoint.add_argument('--limit',type=float,default=REFERENCE)
+    checkpoint.add_argument('--limit',type=float)
     checkpoint.add_argument('--best-only',action='store_true')
     args=parser.parse_args()
     {'atlas':atlas,'augment':augment,'search':search,'snapshot':snapshot}[args.command](args)

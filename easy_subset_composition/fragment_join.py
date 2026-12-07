@@ -14,7 +14,6 @@ from window_calendar import ROOT,HERE,N,INCUMBENT,DIAGNOSTIC,BANKS,load_evaluato
 from disjoint_search import measured_clocks,tables,pack
 from main import audit,candidate_schedule
 
-BEST=108.84770089476409
 HISTORICAL=ROOT/'easy_independent/run-plane-final-strict/command.json'
 
 
@@ -97,16 +96,25 @@ def geometry_file(udp,path):
 
 
 def nominate(args):
+    if args.explicit_banks and not args.bank:
+        raise ValueError('Explicit bank search requires at least one --bank')
+    udp=load_evaluator('easy')
+    reference_file=args.reference or (ROOT/'solutions/easy.json' if args.explicit_banks else INCUMBENT)
+    _,reference,_=read_record('easy',reference_file)
+    reference_audit,_=audit(udp,reference)
+    if not reference_audit['strict_valid']:
+        raise ValueError('The search reference must pass strict validation')
+    benchmark=reference_audit['fitness'][0]
     args.out.mkdir(parents=True,exist_ok=False)
     (args.out/'command.json').write_text(json.dumps(sys.argv,indent=2)+'\n')
     engine=args.out/'fragment-join'
     subprocess.run(['g++','-O3','-std=c++17',HERE/'fragment_join.cpp','-o',engine],check=True)
-    udp=load_evaluator('easy')
     shape=args.out/'geometry.bin'
     geometry_file(udp,shape)
-    paths=[*BANKS,*([] if args.base_only else historical_banks()),*args.bank]
+    paths=[*args.bank] if args.explicit_banks else [*BANKS,*([] if args.base_only else historical_banks()),*args.bank]
     groups=bank_groups(paths,max(args.deadline),N)
-    records=[(source,read_record('easy',source)[1]) for source in [INCUMBENT,DIAGNOSTIC,*args.anchor]]
+    sources=[reference_file,*args.anchor] if args.explicit_banks else [reference_file,DIAGNOSTIC,*args.anchor]
+    records=[(source,read_record('easy',source)[1]) for source in sources]
     records.extend((source,json.loads(source.read_text())) for source in args.partial)
     for source,record in records:
         admitted=0
@@ -120,7 +128,7 @@ def nominate(args):
                 admitted+=1
         print('ANCHOR',source,admitted,'real transfers',flush=True)
     results=[]
-    best=BEST
+    best=benchmark
     for k,deadline in enumerate(args.deadline):
         work=args.out/f'{k:02d}'
         work.mkdir()
@@ -157,7 +165,7 @@ def nominate(args):
                 continue
             replay,_=audit(udp,candidate)
             opts.append({'solution':candidate,'strict':replay})
-            if replay['strict_valid'] and replay['fitness'][0]<BEST:
+            if replay['strict_valid'] and replay['fitness'][0]<benchmark:
                 score=replay['fitness'][0]
                 encoded=(json.dumps(candidate,indent=2)+'\n').encode()
                 name=work/f'{score:.13f}-{hashlib.sha256(encoded).hexdigest()[:10]}.json'
@@ -197,6 +205,8 @@ def main():
     search.add_argument('--seconds',type=float,default=120)
     search.add_argument('--draft-gap',type=float,default=0.)
     search.add_argument('--base-only',action='store_true')
+    search.add_argument('--explicit-banks',action='store_true',help='Use only --bank files and the supplied reference and anchors')
+    search.add_argument('--reference',type=Path,help='Strict solution to use as the baseline')
     args=parser.parse_args()
     (analyze if args.command=='geometry' else nominate)(args)
 

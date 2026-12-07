@@ -44,10 +44,13 @@ def save(fig, out, filename):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--solutions', type=Path, default=Path('solutions'))
+    p.add_argument('--solution', type=Path, help='Override the solution for a single selected instance')
     p.add_argument('--out', type=Path, default=Path('docs/figures'))
     p.add_argument('--instances', nargs='+', choices=list(SIZES), default=list(SIZES))
     a=p.parse_args()
-    loaded = {name: read_solution(a.solutions/f'{name}.json', name) for name in a.instances}
+    if a.solution and len(a.instances)!=1:
+        p.error('--solution requires a single instance')
+    loaded = {name: read_solution(a.solution or a.solutions/f'{name}.json', name) for name in a.instances}
     records = {name: item[0] for name, item in loaded.items()}
     a.out.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({'font.size':11,'axes.spines.top':False,'axes.spines.right':False})

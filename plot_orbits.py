@@ -339,17 +339,19 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--data',type=Path,default=Path('data/spoc4/kttsp/problems'))
     p.add_argument('--solutions',type=Path,default=Path('solutions'))
+    p.add_argument('--solution',type=Path,help='Override the solution for a single selected instance')
     p.add_argument('--out',type=Path,default=Path('docs/figures'))
     p.add_argument('--instances',nargs='+',choices=list(SIZES),default=list(SIZES))
     p.add_argument('--max-orbits',type=int,default=100)
     p.add_argument("--interactive", action="store_true")
     args=p.parse_args()
     if args.max_orbits<1: p.error('--max-orbits must be positive')
+    if args.solution and len(args.instances)!=1: p.error('--solution requires a single instance')
     args.out.mkdir(parents=True,exist_ok=True)
     for name in args.instances:
         t0,elements=read_problem(args.data/f'{name}.kttsp')
         if len(elements)!=SIZES[name]: raise ValueError(f'Unexpected target count for {name}')
-        route,dep,tof=read_record(args.solutions/f'{name}.json',len(elements))
+        route,dep,tof=read_record(args.solution or args.solutions/f'{name}.json',len(elements))
         epochs=np.r_[dep[0],dep+tof]
         e=elements[route]
         # Same mean-anomaly convention as the PyKEP-integrated GPU generator.

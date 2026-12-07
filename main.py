@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KTTSP launcher: validate packaged solutions or run bounded timing searches."""
+"""Run, validate and reproduce Keplerian Tomato TSP project algorithms."""
 from __future__ import annotations
 import argparse
 from collections import Counter
@@ -7,6 +7,7 @@ from decimal import Decimal
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import random
 import runpy
@@ -23,20 +24,36 @@ SPECS = {
 
 
 def load_evaluator(name):
-    import pykep
+    try:
+        import pykep
+    except ModuleNotFoundError as e:
+        raise RuntimeError('PyKEP 2.6.4 is required. Run conda env create -f environment.yml and conda activate kttsp.') from e
     if getattr(pykep, 'version', None) != '2.6.4':
-        raise RuntimeError('Use the existing PyKEP 2.6.4 environment.')
+        raise RuntimeError('Use the PyKEP 2.6.4 environment specified in environment.yml.')
     n, evaluator, _ = SPECS[name]
-    udp = runpy.run_path(str(ROOT / evaluator))['udp']
+    # The unchanged evaluator loads the instance from a repository-relative path.
+    cwd = Path.cwd()
+    if cwd == ROOT:
+        udp = runpy.run_path(str(ROOT / evaluator))['udp']
+    else:
+        os.chdir(ROOT)
+        try:
+            udp = runpy.run_path(str(ROOT / evaluator))['udp']
+        finally:
+            os.chdir(cwd)
     expected = ROOT / 'data/spoc4/kttsp/problems' / (name + '.kttsp')
-    if udp.n_tomatoes != n or Path(udp.file_path).resolve() != expected.resolve():
+    if udp.n_tomatoes != n or (ROOT / udp.file_path).resolve() != expected.resolve():
         raise ValueError('Wrong ESA instance loaded')
     return udp
 
 
 def decode(raw, n):
     """Normalize both supported formats, checking any redundant fields."""
+    if not isinstance(raw, dict):
+        raise ValueError('Expected a solution JSON object')
     sol = raw.get('solution', raw.get('sol', raw))
+    if not isinstance(sol, dict):
+        raise ValueError('Expected a nested solution JSON object')
     path = sol.get('path', raw.get('path'))
     if not isinstance(path, list) or len(path) != n or any(type(x) is not int for x in path) or sorted(path) != list(range(n)):
         raise ValueError('Invalid zero-based permutation')
@@ -44,14 +61,14 @@ def decode(raw, n):
         raise ValueError('Inconsistent path fields')
     rows = raw.get('transfers', sol.get('transfers'))
     if rows is not None:
-        if len(rows) != n-1 or any(len(r) < 4 or list(r[:2]) != path[i:i+2] for i,r in enumerate(rows)):
+        if not isinstance(rows,list) or len(rows) != n-1 or any(not isinstance(r,list) or len(r) < 4 or r[:2] != path[i:i+2] for i,r in enumerate(rows)):
             raise ValueError('Transfer endpoints do not match path')
         dep, tof = [r[2] for r in rows], [r[3] for r in rows]
         if ('dep' in sol and sol['dep'] != dep) or ('tof' in sol and sol['tof'] != tof):
             raise ValueError('Inconsistent timing fields')
     else:
-        dep, tof = sol['dep'], sol['tof']
-    if len(dep) != n-1 or len(tof) != n-1:
+        dep, tof = sol.get('dep'), sol.get('tof')
+    if not isinstance(dep,list) or not isinstance(tof,list) or len(dep) != n-1 or len(tof) != n-1:
         raise ValueError('Invalid timing vector lengths')
     if any(type(v) not in (int,float) or not math.isfinite(v) for v in dep+tof):
         raise ValueError('Nonfinite or nonnumeric time')
@@ -85,10 +102,15 @@ def audit(udp, sol):
             'exception_cap_excess_m_s':max(0.,max(dvs)-cap)}, dvs
 
 
-def read_record(name, file=None):
+def read_record_payload(name, file=None):
     file = Path(file) if file else ROOT / SPECS[name][2]
     raw = file.read_bytes()
     sol = decode(json.loads(raw), SPECS[name][0])
+    return file, sol, raw
+
+
+def read_record(name, file=None):
+    file, sol, raw = read_record_payload(name,file)
     return file, sol, hashlib.sha256(raw).hexdigest()
 
 
@@ -201,13 +223,13 @@ def advanced_search(args):
         raise ValueError(f"Missing seed: {seed}")
 
     if args.instance == "easy":
-        if args.bank is None or not args.bank.is_file():
-            raise ValueError("Easy advanced search requires a valid --bank")
+        if len(args.bank) != 1 or not args.bank[0].is_file():
+            raise ValueError("Easy advanced search requires one valid --bank. See docs/LAUNCHER.md.")
 
         command = [
             sys.executable, "-B", "-u",
             str(ROOT / "easy_exact_global.py"),
-            "--bank", str(args.bank.resolve()),
+            "--bank", str(args.bank[0].resolve()),
             "--seed", str(seed),
             "--out", str(out),
             "--seconds", str(args.seconds),
@@ -230,28 +252,117 @@ def advanced_search(args):
 
     return subprocess.run(command, cwd=ROOT).returncode
 
+
+def terminal_menu():
+    menu = """
+KEPLERIAN TOMATO TSP
+ESA SpOC-4 Challenge
+Dea Lajqi — Design and Analysis of Algorithms
+
+1. Display final results
+2. Validate solutions
+3. Run Easy algorithm
+4. Run Medium algorithm
+5. Run Hard algorithm
+6. View visualizations
+0. Exit
+"""
+
+    def instance(options):
+        choice = input(f'Instance ({", ".join(options)}) [{options[0]}]: ').strip().lower() or options[0]
+        if choice not in options:
+            raise ValueError(f'Choose one of: {", ".join(options)}')
+        return choice
+
+    while True:
+        try:
+            print(menu)
+            choice = input('Select an option: ').strip()
+            if choice in ('0', '8'):  # 8 is the former exit shortcut.
+                return 0
+            if choice == '1':
+                from project_launcher import results
+                results(argparse.Namespace(instance='all',solution=None),table=True)
+                continue
+            elif choice == '2':
+                command = ['--mode','validate','--instance',instance(['all',*SPECS]),'--require-strict']
+            elif choice in ('3','4','5'):
+                name = {'3':'easy','4':'medium','5':'hard'}[choice]
+                budget = '20' if name == 'hard' else '5'
+                command = ['--mode','demo','--instance',name,'--seconds',budget]
+            elif choice == '6':
+                from project_launcher import visualization_menu
+                visualization_menu()
+                continue
+            else:
+                print('Choose a number from 0 to 6.')
+                continue
+            main(command)
+        except (EOFError,KeyboardInterrupt):
+            print()
+            return 0
+        except (OSError,ValueError,RuntimeError) as e:
+            print(f'ERROR: {e}', file=sys.stderr)
+        except SystemExit:
+            continue
+
+
 def main(argv=None):
+    if argv is None and len(sys.argv)==1 and sys.stdin.isatty() and sys.stdout.isatty():
+        return terminal_menu()
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--instance',choices=['all',*SPECS],default='all')
-    parser.add_argument('--mode',choices=['validate','demo','optimize'],default='validate')
-    parser.add_argument('--solution',type=Path,help='Override pinned record for one instance')
-    parser.add_argument('--seconds',type=float,default=20,help='Soft search budget, excludes seed replay')
-    parser.add_argument('--out',type=Path,help='Directory for NEW records only')
+    parser.add_argument('--mode',choices=['validate','demo','optimize','reproduce','results','visualize','benchmark'],default='validate')
+    parser.add_argument('--solution',type=Path,help='Override the packaged record for one instance')
+    parser.add_argument('--seconds',type=float,help='Soft search budget (default 20), or wall-clock limit for reproduce')
+    parser.add_argument('--out',type=Path,help='New directory for run artifacts or generated figures')
     parser.add_argument('--rng-seed',type=int,default=42)
     parser.add_argument('--require-strict',action='store_true',help='Return failure for any strict deviation during validation')
-    parser.add_argument("--method", choices=["local", "advanced"], default="local")
-    parser.add_argument("--bank", type=Path, help="Transfer bank for advanced Easy search")
+    parser.add_argument('--method',choices=['local','advanced','winning'],
+                        help='Winning algorithms, or historical local and advanced searches')
+    parser.add_argument('--bank',type=Path,action='append',default=[],help='Measured transfer events (.npz). Repeat for multiple winning-method banks.')
+    parser.add_argument('--atlas',type=Path,help='Medium atlas directory containing profiles.bin and witnesses.npy')
+    parser.add_argument('--deadline',type=float,help='Optional mission deadline in days for the winning search')
+    parser.add_argument('--states','--state-limit',type=int,help='Easy timed subset label-update budget per direction')
+    parser.add_argument('--tasks',type=int,help='Medium partition grid task budget')
+    parser.add_argument('--workers',type=int,help='Medium partition grid worker count (default 1)')
     args=parser.parse_args(argv)
     if args.instance=='all' and args.solution:
         parser.error('--solution requires one instance')
+    if args.mode in ('demo','optimize','reproduce') and args.instance == 'all':
+        parser.error('Choose one instance for search or reproduction.')
+    if args.mode == 'reproduce' and args.instance == 'hard':
+        parser.error('Hard historical reproduction is documented in hard_solver/README.md.')
+    for flag, value in (('--seconds',args.seconds),('--deadline',args.deadline)):
+        if value is not None and (not math.isfinite(value) or value<=0):
+            parser.error(f'{flag} must be positive and finite')
+    for flag, value in (('--states',args.states),('--tasks',args.tasks),('--workers',args.workers)):
+        if value is not None and value<=0:
+            parser.error(f'{flag} must be positive')
+    if args.mode=='reproduce' and (args.solution or args.bank or args.atlas or args.method or args.deadline or args.states or args.tasks or args.workers):
+        parser.error('Historical reproduction uses its saved inputs and parameters. Choose --out and optionally --seconds.')
     if args.mode!='validate':
-        if args.instance not in ('easy', 'medium'):
-            parser.error('Demo and optimization are supported for Easy and Medium; Hard is read-only')
-        if not math.isfinite(args.seconds) or args.seconds<=0:
-            parser.error('--seconds must be positive and finite')
         try:
-            return advanced_search(args) if args.method == "advanced" else search(args)
-        except (ImportError,OSError,ValueError,RuntimeError) as e:
+            import project_launcher
+            if args.mode in ('demo','optimize'):
+                args.seconds=args.seconds or 20
+                if args.instance == 'hard':
+                    if args.mode == 'demo':
+                        return project_launcher.present_demo(args)
+                    return project_launcher.hard_search(args)
+                method = args.method or ('winning' if args.mode=='demo' or args.bank or args.atlas else 'local')
+                if method=='winning':
+                    if args.mode == 'demo':
+                        return project_launcher.present_demo(args)
+                    return project_launcher.winning_search(args)
+                if args.atlas or args.deadline or args.states or args.tasks or args.workers:
+                    raise ValueError('Atlas, mission deadline, state, task and worker options require --method winning')
+                if method=='advanced':
+                    return advanced_search(args)
+                return search(args)
+            return {'results':project_launcher.results,'visualize':project_launcher.visualize,
+                    'benchmark':project_launcher.benchmark,'reproduce':project_launcher.reproduce}[args.mode](args)
+        except (ImportError,OSError,ValueError,RuntimeError,KeyError,TypeError) as e:
             print(f'ERROR: {type(e).__name__}: {e}',file=sys.stderr);return 1
     failed=False
     for name in SPECS if args.instance=='all' else [args.instance]:
