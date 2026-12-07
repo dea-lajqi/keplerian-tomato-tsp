@@ -1,0 +1,90 @@
+{
+  "closed_at": "2026-12-07T14:48:00.718430+01:00",
+  "best_days": 146.73048902827972,
+  "solution": "medium_ordered_merge/final/medium_strict_146.73048902827972.json",
+  "official_validation": "medium_ordered_merge/final/official-validation.json",
+  "best_sha256": "14b65e2b22daf77c8966550e75cbfe8cc3e8baf9b82a5c7d24e9d79eec4f446b",
+  "incumbent_sha256": "466a1d950f857b9607898d89a40457896e28c6b1c48448b07a9563f011ce62d6",
+  "distinct_officially_validated_hashes": 116,
+  "final_local_jobs": {
+    "active": [],
+    "terminal_grid": {
+      "best": 153.2939328650647,
+      "best_finite": null,
+      "unique_complete": 0,
+      "retained_routes": 0,
+      "seconds": 90.8122554210131,
+      "families": {
+        "joint_partition_cuts": [
+          1,
+          0,
+          86921029,
+          882457039,
+          null
+        ]
+      }
+    },
+    "transfer_banks": {
+      "gateways": {
+        "bank": "medium_ordered_merge/run-native-gateways/events-native.npz",
+        "bytes": 20399473,
+        "log": "medium_ordered_merge/native-gateways.log",
+        "completion": [
+          "CALENDAR 3469/3469 cells 3323903854 rows 1796868 seconds 541.29",
+          "REPLAY SAMPLE 1400 maximum absolute difference 1.5932684505060024e-08 event rows 1796868"
+        ]
+      },
+      "reverse-high": {
+        "bank": "medium_ordered_merge/run-native-reverse-high/events-native.npz",
+        "bytes": 18649605,
+        "log": "medium_ordered_merge/native-reverse-high.log",
+        "completion": [
+          "CALENDAR 2052/2052 cells 888308895 rows 1719072 seconds 134.499",
+          "REPLAY SAMPLE 1400 maximum absolute difference 1.63667834840453e-09 event rows 1719072"
+        ]
+      },
+      "reverse-terminal": {
+        "bank": "medium_ordered_merge/run-native-reverse-terminal/events-native.npz",
+        "bytes": 23121433,
+        "log": "medium_ordered_merge/native-reverse-terminal.log",
+        "completion": [
+          "CALENDAR 2064/2064 cells 888012218 rows 2130295 seconds 141.106",
+          "REPLAY SAMPLE 1400 maximum absolute difference 9.56612211666652e-09 event rows 2130295"
+        ]
+      }
+    }
+  },
+  "kaggle": {
+    "checked_at": "2026-12-07T14:47:26.298775+01:00",
+    "before": {
+      "notebook": "dealajqi/medium-calendar-atlas-20261207",
+      "notebook_id": 150263327,
+      "private": true,
+      "version": 1,
+      "status": "KernelWorkerStatus.QUEUED",
+      "log_bytes": 0,
+      "output_files": 0
+    },
+    "action": "Removed only the campaign-created, queued, empty private production notebook",
+    "after": {
+      "get_kernel": 403,
+      "get_kernel_session_status": 403
+    },
+    "benchmark_notebook": "dealajqi/medium-lambert-benchmark-20261207",
+    "local_source": "medium_ordered_merge/kaggle-atlas/atlas.py",
+    "local_benchmark": "medium_ordered_merge/kaggle-benchmark-results/benchmark.json"
+  },
+  "source_sha256": {
+    "analyze.py": "dbdbdc7a1780c72cec2a1efab2d6d5072f20194652c904ea5d28bcd6044c9502",
+    "campaign.py": "58f14694c047e19295da5acf0ebe5b70a678aa36dfb5d1aefe4bde0debf268d0",
+    "deadline_gaps.py": "5cae805da17e8e93fb2d7fdacaff40d06fbc929c62d34da3fa9168ff3fedb857",
+    "native_calendar.cpp": "44e66cad7b9a2d2b108089b1f333143965d1aae25c6e0be653c5fc4a398ec70b",
+    "native_calendar.py": "8e8dd9bc866601637006f1fe44a768f383f5b1d430dc83c249927d7b8cf7f90e",
+    "ordered_merge.cpp": "1021418bbae9043072329e00b3465e3986cb997b59bdd8e041686bf4bf22cbf3",
+    "partition_grid.hpp": "af99075dfa4de15350afe626d7e1d04d029176fd36c360f00d49f391a4115872",
+    "prepare_atlas_gpu.py": "328044027aeec48fd6f96a75d1f52b3c1be19a2f5673c3f39faca14cfecbbe2d",
+    "prepare_gpu.py": "62667bafbc0104d9ce64133733b5c6689dd2fd2fd94e84fdf77a01cfe01183b0",
+    "reproduce.sh": "8e2155a9a7f8e97dd1097c20391f3b50829e99a5045076d466343803caad5bd1",
+    "subset_chain.hpp": "d5b3f2ee998322a047ece581f4d6dae0609bca38780f51b712e83b21a3040fd4"
+  }
+}
