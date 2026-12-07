@@ -37,6 +37,10 @@ class Repartition(Surgery):
         self.state.setdefault("stats_by_operator", {})
         self.archive = args.directory / "feasible"
         self.high = {i for i in range(181) if self.axis(i)>8e6}
+        self.phase_aware = getattr(args, "phase_aware", False)
+        if self.phase_aware:
+            from medium_autonomous.inputs import periods
+            self.orbital_periods = periods(self.udp)
         self.seed_pieces = self.split(self.path)
         self.members = set(self.seed_pieces[1])
         self.sources = [(self.seed_pieces, tuple(self.legs))]
@@ -51,8 +55,7 @@ class Repartition(Surgery):
             candidate=to_solution(data)
             verify(self.udp,candidate)
             pieces=self.split(candidate["path"])
-            if pieces and all(pieces != entry[0] for entry in self.sources):
-                self.sources.append((pieces,tuple(map(tuple,data["transfers"]))))
+            self.remember_source(pieces, tuple(map(tuple,data["transfers"])))
             for l in data["transfers"]:
                 self.bank[tuple(l[:2])].add(tuple(l))
         self.base_events = {k:frozenset(v) for k,v in self.bank.items()}
@@ -75,6 +78,37 @@ class Repartition(Surgery):
             self.tail_options[183.1][a]=(incumbent_tail[0][2],incumbent_tail)
         self.grids = {}
         self.tested = {it["id"] for it in self.state["proposals"]}
+
+    def timing(self, legs):
+        from medium_autonomous.inputs import timing_features
+        return timing_features(legs, self.high, self.orbital_periods, self.normal)
+
+    def remember_source(self, pieces, legs):
+        if pieces is None:
+            return
+        same = [chain for order, chain in self.sources if order == pieces]
+        if same:
+            if not self.phase_aware or len(same) >= 3:
+                return
+            from medium_autonomous.inputs import timing_distance
+            stamp = self.timing(legs)
+            if min(timing_distance(stamp, self.timing(chain)) for chain in same) < 1.:
+                return
+        self.sources.append((pieces, legs))
+
+    def parent_deadline(self, base):
+        """Make a measured parent tail available at its actual finish epoch."""
+        tail = base[161:]
+        if not tail or {tail[0][0], *(row[1] for row in tail)} != set(self.seed_pieces[-1]):
+            return None
+        finish = arrival(tail[-1])
+        if finish > self.state["best"] + self.args.exploration_slack:
+            return None
+        options = self.tail_options.setdefault(finish, {})
+        first = tail[0][0]
+        if first not in options or options[first][0] < tail[0][2]:
+            options[first] = (tail[0][2], tail)
+        return finish
 
     def load_terminals(self, files):
         for file in files:
@@ -267,26 +301,59 @@ class Repartition(Surgery):
                          {"solution":sol,"chronology_gap":0.,"trial":[day,160,0.]})
             return False
         sol=tightened
-        try:
-            fit=verify(self.udp,sol)
-        except ValueError:
-            return False
+        if getattr(self.args, "strict_publication", False):
+            from main_submission import audit, candidate_schedule
+            sol = candidate_schedule(sol)
+            if sol is None:
+                return False
+            report, _ = audit(self.udp, sol)
+            if not report["strict_valid"]:
+                self.count["strict_rejections"] += 1
+                return False
+            fit = report["fitness"]
+        else:
+            try:
+                fit=verify(self.udp,sol)
+            except ValueError:
+                return False
         self.count["valid"]+=1
         key=sha256(bytes(sol["path"])).hexdigest()
         flight=sum(sol["tof"])
+        features = None
+        if self.phase_aware:
+            from medium_autonomous.inputs import timing_distance
+            timed = [(*edge, d, f, float(self.udp.compute_transfer(*edge, d, f)))
+                     for edge, d, f in zip(pairwise(sol["path"]), sol["dep"], sol["tof"])]
+            features = self.timing(timed)
+            siblings = [(k, entry) for k, entry in self.state["complete"].items()
+                        if k == key or k.startswith(key+"_")]
+            matching = next((k for k, entry in siblings
+                             if "timing_features" in entry and
+                             timing_distance(features, entry["timing_features"]) < 1.), None)
+            if matching is not None:
+                key = matching
+            elif siblings:
+                if len(siblings) >= 3:
+                    key, weakest = max(siblings, key=lambda item: (item[1]["finish"], item[1]["flight"]))
+                    if (fit[0], flight) >= (weakest["finish"], weakest["flight"]):
+                        return True
+                else:
+                    key += "_" + sha256(repr(features).encode()).hexdigest()[:12]
         previous=self.state["complete"].get(key)
         if previous is None or (fit[0],flight)<(previous["finish"],previous["flight"]):
             payload=solution_payload(sol,fit,udp=self.udp,
                 provenance={"method":"partition_deadline","deadline":day,"step":step,"mode":mode,
                             "context":getattr(self,"current_proposal",None)})
-            file=self.archive/f"{key}.json"
+            timing_id = sha256(repr((sol["dep"], sol["tof"])).encode()).hexdigest()[:12] if features is not None else ""
+            file=self.archive/f"{key}{'_'+timing_id if timing_id else ''}.json"
             atomic_json(file,{"solution":sol,**payload})
             pieces=self.split(sol["path"])
             moved=len(set(pieces[1])^self.members)
             self.state["complete"][key]={"finish":fit[0],"flight":flight,"changes":moved,
                                          "file":str(file)}
-            if all(pieces!=p for p,_ in self.sources):
-                self.sources.append((pieces,tuple(map(tuple,payload["transfers"]))))
+            if features is not None:
+                self.state["complete"][key]["timing_features"] = features
+            self.remember_source(pieces, tuple(map(tuple,payload["transfers"])))
             if fit[0]<self.state["best"]-.0001:
                 fit=verify(official_udp(Path.cwd()),sol)
                 file=self.args.directory/"records"/f"{fit[0]:.12f}_{key[:13]}.json"
@@ -459,6 +526,7 @@ class Repartition(Surgery):
     def run(self):
         iterations=0
         warmups=[(p,l,"control") for p,l in self.sources[:4]]
+        measured_only = getattr(self.args, "measured_only", False)
         near=[]
         for item in self.state["near"]:
             near.append((item["gap"],tuple(map(tuple,item["pieces"])),item.get("block")))
@@ -470,25 +538,37 @@ class Repartition(Surgery):
             mode=(len(self.state["proposals"])//7)%3
             if warmups:
                 pieces,base,op=warmups.pop(0)
-                day=183.1
+                if not measured_only:
+                    day=183.1
+                    if self.phase_aware:
+                        day = self.parent_deadline(base) or day
             else:
                 prior,base=self.rng.choice(self.sources[:32])
                 op=self.rng.choice(operators)
                 focus=None
                 if near and self.rng.random()<.64:
                     _,prior,focus=self.rng.choice(near[:16])
+                self.proposal_base = base
+                if self.phase_aware and not measured_only and len(self.state["proposals"]) % 3 == 1:
+                    measured = self.parent_deadline(base)
+                    if measured is not None:
+                        day = measured
+                        self.count["exploration_deadline_trials"] += 1
                 pieces=self.propose(prior,op,focus)
                 if self.args.exact_windows and pieces is not None and op!="seam":
                     pieces=self.rearrange(pieces,base,day,step,time.monotonic()+4.8)
             if pieces is None or not self.all_allowed(sum(pieces[:4],())):
                 continue
             digest=sha256(bytes(sum(pieces,()))).hexdigest()
-            key=f"{digest}:{day}:{step}:{mode}"
+            timing_id = sha256(repr(self.timing(base)).encode()).hexdigest()[:12] if self.phase_aware else ""
+            key=f"{digest}:{day}:{step}:{mode}" + (f":{timing_id}" if timing_id else "")
             if key in self.tested:
                 continue
             started=time.monotonic()
             self.current_proposal={"operator":op,"proposal":digest,
                                    "members_moved":len(set(pieces[1])^self.members)}
+            if self.phase_aware:
+                self.current_proposal.update(parent_finish=arrival(base[-1]), parent_timing=timing_id)
             try:
                 result=self.stagger(pieces,base,day,step,mode,min(self.stop,started+self.args.trial_seconds),
                                     self.rng.choice((6,15,25,37)))
@@ -517,6 +597,12 @@ class Repartition(Surgery):
         self.checkpoint()
 
 
+def add_phase_arguments(p):
+    p.add_argument("--phase-aware", action="store_true")
+    p.add_argument("--strict-publication", action="store_true")
+    p.add_argument("--exploration-slack", type=float, default=8.)
+
+
 def parser():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--seed-record",type=Path,required=True)
@@ -534,6 +620,9 @@ def parser():
     p.add_argument("--random-seed",type=int,default=717180)
     p.add_argument("--attempts",type=int,default=100000)
     p.add_argument("--exact-windows",action="store_true")
+    p.add_argument("--measured-only", action="store_true",
+                   help="Use supplied deadlines for every trial, including controls")
+    add_phase_arguments(p)
     p.add_argument("--operators",nargs="+",choices=("move","balance","cluster","seam","endpoint"),
                    default=("move","balance","cluster","seam"))
     p.set_defaults(mode="high_repartition",beam=None,goal=180.,phase=None,baseline_record=None)

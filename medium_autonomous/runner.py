@@ -1,7 +1,7 @@
 """Run a resumable portfolio of ESA Medium optimizers from the local archive."""
 import argparse
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 import fcntl
 import math
@@ -14,7 +14,8 @@ import time
 from zoneinfo import ZoneInfo
 
 from medium_autonomous.inputs import (BANKS, DEFICIT, MIDDLE, ROOT, TERMINALS,
-                                      TERMINAL_ATLAS, Evaluator, bootstrap, elite)
+                                      TERMINAL_ATLAS, Evaluator, bootstrap, distinct_orders,
+                                      diverse_parents, elite, parent_metrics, retain)
 from medium_autonomous.storage import atomic_json, read_json, retry
 
 THRESHOLD = .0001
@@ -70,11 +71,14 @@ class Runner:
         if self.started is not None:
             self.state["elapsed"] = self.elapsed + time.monotonic() - self.started
         self.state.update(best=self.best.finish, best_path=self.best.path,
-                          archive_orders=len(self.archive), validated=dict(self.checked))
+                          archive_orders=distinct_orders(self.archive), archive_timings=len(self.archive),
+                          validated=dict(self.checked))
         atomic_json(self.file, self.state)
         atomic_json(self.root / "archive.json", {
             order: {"path": tour.path, "fitness": tour.finish, "flight": tour.flight,
-                    "first_high_members": tour.members}
+                    "first_high_members": tour.members, "order": tour.order,
+                    "boundary_clocks": tour.clocks, "boundary_phases": tour.phases,
+                    "exception_edges": tour.exceptions}
             for order, tour in self.archive.items()
         })
 
@@ -85,7 +89,8 @@ class Runner:
                 if self.seen.get(path) == marker:
                     continue
                 try:
-                    tour, data, fitness, maximum = self.evaluator.evaluate(path)
+                    tour, data, fitness, maximum = self.evaluator.evaluate(
+                        path, normalized=None if canonical else self.root / "parents")
                 except (ValueError, KeyError, TypeError) as error:
                     self.seen[path] = marker
                     self.checked["rejected"] += 1
@@ -93,9 +98,7 @@ class Runner:
                     continue
                 self.seen[path] = marker
                 self.checked["valid"] += 1
-                previous = self.archive.get(tour.order)
-                if previous is None or (tour.finish, tour.flight) < (previous.finish, previous.flight):
-                    self.archive[tour.order] = tour
+                retain(self.archive, tour)
                 gain = self.best.finish - tour.finish
                 if gain <= ADOPT_EPSILON:
                     continue
@@ -103,8 +106,7 @@ class Runner:
                 if not canonical and not saved.exists():
                     atomic_json(saved, {**data, "autonomous_validation": {
                         "fitness": fitness, "max_dv": maximum, "worker_record": str(path)}})
-                self.best = type(tour)(tour.order, str(saved), tour.finish, tour.flight,
-                                       tour.members, tour.edges)
+                self.best = replace(tour, path=str(saved))
                 self.archive[tour.order] = self.best
                 if not any(item["path"] == str(saved) for item in self.state["records"]):
                     self.state["records"].append({"fitness": fitness, "path": str(saved),
@@ -120,13 +122,19 @@ class Runner:
                       key=lambda path: path.parent.name, reverse=True)
 
     def evidence(self):
-        folders = [*TERMINALS, *dict.fromkeys(path.parent for path in self.outputs("terminal_*.json"))]
+        folders = list(dict.fromkeys([*TERMINALS, *self.args.terminal_extra,
+                                      *(p.parent for p in self.outputs("terminal_*.json"))]))
         days = set()
         for folder in folders:
             for path in folder.glob("terminal_*.json"):
                 data = read_json(path)
                 if data["windows"]:
                     days.add(data["deadline"])
+        if self.args.pilot_days:
+            missing = set(self.args.pilot_days) - days
+            if missing:
+                raise ValueError(f"No measured terminal witnesses for {sorted(missing)}")
+            return folders, list(dict.fromkeys(self.args.pilot_days))
         ranked = sorted(days, key=lambda day: (day >= self.best.finish, abs(day-self.best.finish)))
         nearby = [day for day in ranked if day < self.best.finish][:4]
         controls = [day for day in sorted(days) if day >= self.best.finish][:2]
@@ -139,6 +147,9 @@ class Runner:
         if self.args.smoke:
             queue = ("polish", "join")
             return next((name for name in queue if not any(
+                j["method"] == name and j["status"] != "interrupted" for j in self.state["jobs"])), None)
+        if self.args.pilot:
+            return next((name for name in ("crossover", "join") if not any(
                 j["method"] == name and j["status"] != "interrupted" for j in self.state["jobs"])), None)
         polished = any(j["method"] == "polish" and j["seed"] == self.best.path
                        and j["status"] in ("running", "done", "failed") for j in self.state["jobs"])
@@ -175,8 +186,11 @@ class Runner:
         # Vary the deepest non-control focus without dropping the small measured seam.
         if job_number % 3 == 2:
             days = sorted(days, key=lambda day: day >= self.best.finish)
-        seeds = elite(self.archive, self.best, self.args.elites)
-        events = [*BANKS, *self.outputs("events.json")[:7]]
+        phase_aware = self.args.parent_strategy == "phase"
+        seeds = (diverse_parents(self.archive, self.best, self.args.elites, self.args.exploration_slack)
+                 if phase_aware else elite(self.archive, self.best, self.args.elites))
+        self.pending_parents = parent_metrics(self.archive, seeds, self.best)
+        events = [*BANKS, *self.args.event_extra, *self.outputs("events.json")[:7]]
         common = ["--events", *events, "--terminal-extra", *folders,
                   "--days", *days, "--archive-seeds", *seeds]
         retry_step = (.0325, .039, .052, .028)[job_number % 4]
@@ -198,19 +212,24 @@ class Runner:
         if method in ("repartition", "crossover"):
             module = ("medium_repartition.search" if method == "repartition" else
                       "medium_autonomous.crossover")
-            return module, [*common, "--exact-windows", "--operators",
+            explore = ["--phase-aware", "--exploration-slack", self.args.exploration_slack] if phase_aware else []
+            if self.args.pilot_days:
+                explore.append("--measured-only")
+            horizon = max(180., self.best.finish+(self.args.exploration_slack if phase_aware else 4.))
+            return module, [*common, *explore, "--strict-publication", "--exact-windows", "--operators",
                 "move", "balance", "cluster", "endpoint", "seam", "--steps", retry_step, .047, .061,
                 "--random-seed", self.args.seed+job_number*7919,
-                "--horizon", max(180., self.best.finish+4), "--trial-seconds", 14], sources
+                "--horizon", horizon, "--trial-seconds", 14], sources
         if method == "mapped":
             return "medium_repartition.mapped", [*common, "--windows", 6, 6, "--windows", 7, 8,
                 "--windows", 8, 8, "--steps", retry_step, .052, "--mesh", .077 if job_number%2 else .061,
                 "--compile-seconds", budget*.40, "--trial-seconds", 44, "--middle-limit", 30], sources
         if method == "join":
-            middle = [MIDDLE, *self.outputs("middle_profiles.json")[:6]]
-            return "medium_autonomous.join", [*common, "--middle-profiles", *middle,
+            middle = [MIDDLE, *self.args.middle_extra, *self.outputs("middle_profiles.json")[:6]]
+            explore = ["--phase-aware", "--exploration-slack", self.args.exploration_slack] if phase_aware else []
+            return "medium_autonomous.join", [*common, *explore, "--strict-publication", "--middle-profiles", *middle,
                 "--core-step", retry_step, "--width", (20, 18, 19)[job_number%3],
-                "--compile-seconds", 0 if self.args.smoke or job_number<4 else budget*.45], sources
+                "--compile-seconds", 0 if self.args.smoke or self.args.pilot or job_number<4 else budget*.45], sources
         if method == "restore":
             consumed = {item for j in self.state["jobs"] if j["method"]=="restore"
                         and j["status"]!="interrupted" for item in j.get("source_paths", [])}
@@ -248,7 +267,8 @@ class Runner:
                "--directory", str(directory), "--seed-record", self.best.path,
                "--seconds", str(budget), *map(str, options)]
         entry = {"id": num, "method": method, "seed": self.best.path, "command": cmd,
-                 "directory": str(directory), "status": "running", "source_paths": sources}
+                 "directory": str(directory), "status": "running", "source_paths": sources,
+                 "parent_strategy": self.args.parent_strategy, "parents": self.pending_parents}
         if method == "atlas":
             entry["target"] = self.pending_target
         self.state["jobs"].append(entry)
@@ -262,14 +282,14 @@ class Runner:
         except BaseException:
             log.close()
             raise
-        entry.update(pid=child.pid, start_fitness=self.best.finish, start_orders=len(self.archive))
+        entry.update(pid=child.pid, start_fitness=self.best.finish, start_orders=distinct_orders(self.archive))
         self.active[num] = Running(entry, child, log, time.monotonic()+budget+14.)
         self.log(f"Started {num:05d} {method} · pid {child.pid} · seed {self.best.finish:.9f}")
 
     def harvest(self, key, task, *, interrupted=False):
         directory = Path(task.entry["directory"])
         before = self.best.finish
-        orders = len(self.archive)
+        orders = distinct_orders(self.archive)
         self.scan(directory, archives=True)
         task.log.close()
         entry = task.entry
@@ -279,7 +299,7 @@ class Runner:
         stats = self.state["methods"].setdefault(entry["method"], {"runs": 0, "gain": 0., "orders": 0})
         stats["runs"] += 1
         stats["gain"] += entry.get("gain", 0.) + before-self.best.finish
-        stats["orders"] += entry.get("orders", 0) + len(self.archive)-orders
+        stats["orders"] += entry.get("orders", 0) + distinct_orders(self.archive)-orders
         # Track the measured phase gap separately from scores of complete tours.
         checkpoint = directory / "checkpoint.json"
         if checkpoint.is_file():
@@ -307,7 +327,8 @@ class Runner:
         historical = read_json(DEFICIT)
         prior = next((trial.get("best_gap") for trial in historical["trials"]
                       if trial["key"] == 174.82), None)
-        self.log(f"Verified {len(self.archive)} distinct orders · incumbent {self.best.finish:.14f} days")
+        self.log(f"Verified {distinct_orders(self.archive)} distinct orders and {len(self.archive)} timings "
+                 f"· incumbent {self.best.finish:.14f} days")
         self.log(f"Historical deadline 174.82 sampled deficit: {prior} days")
         self.save()
         failed = False
@@ -316,17 +337,17 @@ class Runner:
                 now = time.monotonic()
                 for key, task in list(self.active.items()):
                     before = self.best.finish
-                    orders = len(self.archive)
+                    orders = distinct_orders(self.archive)
                     self.scan(Path(task.entry["directory"]), archives=False)
                     task.entry["gain"] = task.entry.get("gain", 0.) + before-self.best.finish
-                    task.entry["orders"] = task.entry.get("orders", 0) + len(self.archive)-orders
+                    task.entry["orders"] = task.entry.get("orders", 0) + distinct_orders(self.archive)-orders
                     if task.process.poll() is not None:
                         self.harvest(key, task)
                     elif now >= task.deadline:
                         self.signal(task, signal.SIGTERM if now < task.deadline+5 else signal.SIGKILL)
                 if now-self.last_progress >= self.args.progress:
                     self.log(f"Elapsed {self.duration():.0f}s · best {self.best.finish:.11f} · "
-                             f"{len(self.archive)} valid orders · active "
+                             f"{distinct_orders(self.archive)} valid orders · active "
                              f"{', '.join(task.entry['method'] for task in self.active.values()) or 'idle'}")
                     self.save()
                     self.last_progress = now
@@ -335,7 +356,7 @@ class Runner:
                     if budget < 4. or not (method := self.choose()):
                         break
                     self.launch(method, budget)
-                if not self.active and (self.args.smoke or self.args.seconds-self.duration()<5):
+                if not self.active and (self.args.smoke or self.args.pilot or self.args.seconds-self.duration()<5):
                     break
                 time.sleep(.35 if self.args.smoke else 2.)
         except BaseException:
@@ -370,12 +391,26 @@ def main():
     p.add_argument("--targets", type=float, nargs="+", default=TARGETS)
     p.add_argument("--resume", action="store_true")
     p.add_argument("--smoke", action="store_true")
+    p.add_argument("--pilot", action="store_true", help="Run one bounded crossover and join job")
+    p.add_argument("--pilot-days", type=float, nargs="+",
+                   help="Use only these measured deadlines in the bounded pilot")
+    p.add_argument("--terminal-extra", type=Path, action="append", default=[])
+    p.add_argument("--event-extra", type=Path, action="append", default=[])
+    p.add_argument("--middle-extra", type=Path, action="append", default=[])
+    p.add_argument("--parent-strategy", choices=("legacy", "phase"), default="legacy")
+    p.add_argument("--exploration-slack", type=float, default=8.)
     args = p.parse_args()
     if (args.workers<1 or args.elites<1 or
             any(not math.isfinite(x) or x<=0 for x in
-                (args.hours, args.progress, args.job_seconds, *args.targets))):
+                (args.hours, args.progress, args.job_seconds, args.exploration_slack, *args.targets,
+                 *(args.pilot_days or ())))):
         p.error("Provide finite positive durations, target days, elite and worker counts")
+    if args.pilot_days and not args.pilot:
+        p.error("--pilot-days requires --pilot")
     args.seconds = args.hours * 3600.
+    if args.pilot:
+        args.job_seconds = min(args.job_seconds, 90.)
+        args.seconds = min(args.seconds, 195.)
     if args.smoke:
         args.job_seconds = min(args.job_seconds, 12.)
         args.progress = min(args.progress, 3.)

@@ -14,6 +14,9 @@ from pareto_easy import BudgetExpired, arrival
 
 
 class Head(SeamDP):
+    def extra_prefixes(self, left, visited):
+        return ()
+
     def compile(self, group, release, horizon, stop):
         file=self.args.directory/"atlas.json"
         done=set(json.loads(file.read_text())["done"]) if file.exists() else set()
@@ -53,6 +56,7 @@ class Head(SeamDP):
                 legs=tuple(map(tuple,item["legs"]))
                 if item["spend"]==2 and len(legs)==left and {legs[0][0],*(l[1] for l in legs)}==visited:
                     prefixes.append(legs)
+        prefixes.extend(self.extra_prefixes(left, visited))
         prefixes.sort(key=lambda c:arrival(c[-1]))
         release=min(arrival(c[-1]) for c in prefixes)
         reference=arrival(self.legs[right-1])
