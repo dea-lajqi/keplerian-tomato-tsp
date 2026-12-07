@@ -247,7 +247,7 @@ def allocations(edges, allowed, spare, gate):
             yield tuple(1 if i in indices else k for i, k in enumerate(forced))
 
 
-def collect_joins(sides, paths, allowed, args, udp):
+def collect_joins(sides, paths, allowed, args, udp, check=lambda: None):
     """Join against complement masks. The centre contains two unobserved seams."""
     templates = fragment_templates(paths, allowed, sides.gate, args.focus)
     emit("TEMPLATES", {k: len(v) for k, v in templates.items()})
@@ -268,6 +268,7 @@ def collect_joins(sides, paths, allowed, args, udp):
         indices = np.argsort(layer["mask"], kind="stable")
         right_masks.append((layer["mask"][indices], indices))
     for depth, left in enumerate(sides.left, 1):
+        check()
         if not len(left):
             continue
         flags = np.uint64(1) << left["node"].astype(np.uint64)
@@ -288,6 +289,7 @@ def collect_joins(sides, paths, allowed, args, udp):
             masks, order = right_masks[other - 1]
             right = sides.right[other - 1]
             for block, mask, mandatory, starts_mask in blocks:
+                check()
                 if args.focus == "prefix" and mask & gate_mask:
                     continue
                 viable = np.flatnonzero(eligible_left & ((complement & mask) == mask) &
@@ -595,7 +597,7 @@ def optimize_pair(edges, classes, lo, hi, bridge, args, rng, deadline, anchor=()
             return float(max(excess) + .02 * np.maximum(excess, 0.).sum())
 
         search = differential_evolution(violation, [(0., 1.)] * (6 if bridge else 2*n + 1),
-                                        seed=rng, popsize=7, maxiter=args.evolve, polish=False,
+                                        seed=int(rng) % (1 << 32), popsize=7, maxiter=args.evolve, polish=False,
                                         callback=lambda x, convergence: time.monotonic() >= deadline)
         shifted = decode(search.x)
         if shifted is not None:
