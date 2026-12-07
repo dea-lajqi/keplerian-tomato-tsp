@@ -1,0 +1,30 @@
+{
+  "visible_devices": 2,
+  "devices": [
+    {
+      "id": 0,
+      "model": "Tesla T4",
+      "sample_count": 960,
+      "finite_count": 960,
+      "max_error_m_s": 1.5377850104414392e-09,
+      "outside_guard_mismatches": 0,
+      "branch_count_mismatches": 0,
+      "evaluations": 2621440,
+      "seconds": 1.9232308290000049,
+      "evaluations_per_second": 1363039.7144595655
+    },
+    {
+      "id": 1,
+      "model": "Tesla T4",
+      "sample_count": 960,
+      "finite_count": 960,
+      "max_error_m_s": 1.5377850104414392e-09,
+      "outside_guard_mismatches": 0,
+      "branch_count_mismatches": 0,
+      "evaluations": 2621440,
+      "seconds": 1.9416127890000041,
+      "evaluations_per_second": 1350135.3178406544
+    }
+  ],
+  "wall_including_compile_seconds": 10.226741090000004
+}
