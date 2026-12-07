@@ -212,6 +212,3 @@ def _orbital_states(cp, elements, times):
     pos = (a*(cos-e))[..., None]*p + (a*beta*sin)[..., None]*q
     vel = (-speed*sin)[..., None]*p + (speed*beta*cos)[..., None]*q
     return cp.ascontiguousarray(cp.concatenate((pos, vel), axis=-1))
-
-
-
