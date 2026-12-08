@@ -72,7 +72,7 @@ Dea Lajqi — Design and Analysis of Algorithms
 | 6 | Hap HTML-të interaktive dhe dosjen e figurave ekzistuese. |
 | 0 | Mbyll programin. |
 
-Opsionet 3–5 paraqesin metodat e përdorura gjatë zhvillimit, algoritmin që ekzekutohet në atë moment, progresin dhe përmbledhjen e matur të ekzekutimit. Ato nisen nga rekordi aktual, ruajnë rezultatet në një dosje të re `algorithms/core/runs/` dhe nuk i mbishkruajnë zgjidhjet finale. Kandidatët më të shpejtë të ruajtur rivlerësohen para se të raportohen si përmirësime. Demonstrimi nuk është riprodhim i plotë i kërkimit historik; një buxhet i shkurtër nuk garanton përmirësim. Buxheti i kërkimit nuk përfshin domosdoshmërisht përgatitjen, kompilimin dhe validimin.
+Opsionet 3–5 paraqesin metodat e përdorura gjatë zhvillimit, algoritmin që ekzekutohet në atë moment, progresin dhe përmbledhjen e matur të ekzekutimit. Ato nisen nga rekordi aktual, ruajnë rezultatet në një dosje të re `runs/` dhe nuk i mbishkruajnë zgjidhjet finale. Kandidatët më të shpejtë të ruajtur rivlerësohen para se të raportohen si përmirësime. Demonstrimi nuk është riprodhim i plotë i kërkimit historik; një buxhet i shkurtër nuk garanton përmirësim. Buxheti i kërkimit nuk përfshin domosdoshmërisht përgatitjen, kompilimin dhe validimin.
 
 Komandat jointeraktive mbeten të disponueshme:
 
@@ -83,7 +83,7 @@ python -B main.py --instance easy --mode demo --seconds 5
 python -B main.py --instance medium --mode demo --seconds 5
 ```
 
-Për parametrat e kërkimit dhe riprodhimin shih [`docs/LAUNCHER.md`](algorithms/core/docs/LAUNCHER.md) dhe `python -B main.py --help`.
+Për parametrat e kërkimit dhe riprodhimin shih [`docs/LAUNCHER.md`](docs/LAUNCHER.md) dhe `python -B main.py --help`.
 
 ### Varësitë dhe versionet
 
@@ -105,16 +105,13 @@ PyKEP 2.6.4 kërkohet nga integrimi me evaluatorin. Mjedisi ekzistues i zhvillim
 ### Gjenerimi i figurave
 
 ```bash
-(
-  cd algorithms/core
-  python -B plot_results.py
-  python -B plot_orbits.py --interactive
-  python -B plot_convergence.py
-  python -B plot_gpu_performance.py
-)
+python -B plot_results.py
+python -B plot_orbits.py --interactive
+python -B plot_convergence.py
+python -B plot_gpu_performance.py
 ```
 
-Këto komanda janë ekzekutuar me sukses me zgjidhjet e paketuara të 7 dhjetorit 2026. Figurat ruhen në `plots/`. Për gjenerim në një direktori të veçantë, ndërfaqja e dokumentuar e launcher-it është:
+Këto komanda janë ekzekutuar me sukses me zgjidhjet e paketuara të 7 dhjetorit 2026. Figurat ruhen në `docs/figures/`. Për gjenerim në një direktori të veçantë, ndërfaqja e dokumentuar e launcher-it është:
 
 ```bash
 python -B main.py --mode visualize --instance all --out runs/updated-figures
@@ -125,11 +122,8 @@ python -B main.py --mode visualize --instance all --out runs/updated-figures
 Skriptet historike të kërkimit janë:
 
 ```bash
-(
-  cd algorithms/core
-  bash easy_subset_composition/reproduce.sh easy_subset_composition/reproduction
-  bash medium_ordered_merge/reproduce.sh medium_ordered_merge/reproduction
-)
+bash easy_subset_composition/reproduce.sh easy_subset_composition/reproduction
+bash medium_ordered_merge/reproduce.sh medium_ordered_merge/reproduction
 ```
 
 Këto komanda kërkojnë hyrjet e arkivuara të përshkruara në README-të e metodave, varësitë native dhe buxhete më të mëdha llogaritëse. Nuk duhen trajtuar si teste të shpejta të një checkout-i minimal. Për validimin e rekordit përdoret komanda e [seksionit të validimit](#validimi).
@@ -157,7 +151,7 @@ Këto komanda kërkojnë hyrjet e arkivuara të përshkruara në README-të e me
 
 ---
 
-**Arkivi historik:** Versioni aktual përmban një përzgjedhje të eksperimenteve dhe rezultateve. Skriptet dhe rezultatet e tjera të ruajtura në Git gjenden në commit-in historik të përshkruar te [Arkivi i eksperimenteve](algorithms/core/docs/ARCHIVE.md). Disa komanda historike kërkojnë atë version dhe hyrjet lokale.
+**Arkivi historik:** Versioni aktual përmban një përzgjedhje të eksperimenteve dhe rezultateve. Skriptet dhe rezultatet e tjera të ruajtura në Git gjenden në commit-in historik të përshkruar te [Arkivi i eksperimenteve](docs/ARCHIVE.md). Disa komanda historike kërkojnë atë version dhe hyrjet lokale.
 
 <a name="struktura"></a>
 ## Struktura e projektit
@@ -166,28 +160,36 @@ Pamje e përzgjedhur e strukturës aktuale (jo inventar i plotë i eksperimentev
 
 ```text
 keplerian-tomato-tsp/
-├── algorithms/
-│   ├── easy.py                  # Timed Subset Composition
-│   ├── medium.py                # Joint Partition Grid
-│   ├── hard.py                  # Joint Clock Refinement
-│   └── core/                    # Implementimet, evaluatorët, testet dhe dokumentimi
-├── plots/                       # Grafikat dhe HTML interaktive 3D
-├── problems/                    # Tri instancat origjinale
-├── solutions/                   # Tri zgjidhjet finale
-├── main.py                      # Programi kryesor i plotë
-├── environment.yml
 ├── README.md
-└── .gitignore
+├── main.py                         # Validimi dhe hyrja kryesore
+├── project_launcher.py             # Ndërfaqja e ekzekutimit
+├── main_submission.py
+├── environment.yml
+├── data/                           # Instancat origjinale
+├── esa_evaluation/                 # Evaluatorët origjinalë
+├── solutions/                      # Zgjidhjet e paketuara JSON
+├── easy_subset_composition/         # Metoda fituese Easy
+├── easy_independent/                # Eksperimente Easy
+├── easy_suffix_research/            # Rindërtim dhe eksperimente kohore
+├── medium_ordered_merge/            # Metoda fituese Medium
+├── medium_coupled/                  # Optimizim i përbashkët i renditjes/kohës
+├── medium_clock_solver/             # Rafinim i orarit
+├── medium_repartition/              # Ndarje të grupeve
+├── medium_global_research/          # Eksperimente shtesë
+├── hard_solver/                    # Solver-i dhe evaluatori Hard
+├── plot_orbits.py
+├── plot_results.py
+├── plot_convergence.py
+├── plot_gpu_performance.py
+├── docs/
+│   ├── LAUNCHER.md
+│   └── figures/                    # PNG, HTML, CSV dhe statistika JSON
+├── tests/
+└── runs/                           # Dalje të ekzekutimeve lokale
 ```
 
-**Organizimi i versionit për dorëzim.** Komanda `python main.py` ekzekutohet nga rrënja e repository-t. [Kodi i plotë i programit kryesor](main.py) është në rrënjë; `algorithms/core/main.py` ruhet vetëm për kompatibilitet me skriptet historike. Hyrjet për Easy, Medium dhe Hard janë në `algorithms/`; implementimet dhe modulet ndihmëse ruhen në `algorithms/core/`. Zgjidhjet, problemet dhe figurat gjenden direkt në rrënjë. Evaluatorët origjinalë përdorin kopjet identike të instancave në strukturën e tyre të brendshme. Rrugët e eksperimenteve historike interpretohen nga `algorithms/core/`. Për testet përdoret `(cd algorithms/core && python -B -m unittest discover -s tests -v)`. Versioni i plotë para pastrimit, me skriptet dhe rezultatet historike të gjurmuara, ruhet në [commit-in `2bcdae7`](https://github.com/dea-lajqi/keplerian-tomato-tsp/tree/2bcdae7ca4a181f9943c90d45cf675742b98a748). Disa eksperimente të vjetra dhe rezultate të ndërmjetme nuk përfshihen në versionin aktual; riprodhimi i tyre mund të kërkojë edhe banka dhe checkpoint-e lokale që nuk kanë qenë të gjurmuara në Git. Demonstrimet e shkurtra nuk janë riprodhim i plotë i fushatave historike.
-
-**Ekzekutimi sipas instancës:** `python algorithms/easy.py --seconds 5`, `python algorithms/medium.py --seconds 5` dhe `python algorithms/hard.py --seconds 20`.
-
-**Navigimi:** [Algoritmet](algorithms/README.md) · [Easy](algorithms/core/easy_subset_composition/README.md) · [Medium](algorithms/core/medium_ordered_merge/README.md) · [Hard](algorithms/core/hard_solver/README.md) · [Figurat](plots/) · [Zgjidhjet finale](solutions/) · [Arkivi](algorithms/core/docs/ARCHIVE.md).
-
-
 Për validimin e zgjidhjeve të ruajtura nuk kërkohen bankat e mëdha të gjeneruara gjatë optimizimit. Për riprodhimin e kërkimeve historike, disa nga këto banka dhe checkpoint-e janë parakushte; shih dokumentimin përkatës. Struktura e plotë varet nga përmbajtja e checkout-it.
+
 ---
 
 <a name="hyrje"></a>
@@ -196,6 +198,7 @@ Për validimin e zgjidhjeve të ruajtura nuk kërkohen bankat e mëdha të gjene
 Në problemet e planifikimit të misioneve hapësinore, renditja e objekteve që duhen vizituar dhe koha e transferimit ndërmjet tyre ndikojnë drejtpërdrejt në realizueshmërinë e misionit. Në KTTSP, objektet abstrakte të quajtura *tomatoes* lëvizin në orbita rreth Hënës. Një mjet hapësinor duhet të realizojë një takim orbital (*rendezvous*) me secilin objekt, pa e tejkaluar buxhetin e lejuar të ndryshimit të shpejtësisë për transferimet.
 
 Sfida përmban tri instanca me përmasa të ndryshme. Të dhënat orbitale dhe evaluatorët origjinalë përbëjnë bazën e projektit. Algoritmet e zhvilluara për kërkimin nuk i ndryshojnë rregullat e evaluatorit.
+
 ---
 
 <a name="tsp"></a>
@@ -213,6 +216,7 @@ Në problemin klasik të shitësit udhëtues (*Traveling Salesperson Problem*, T
 | Pritja | Zakonisht nuk modelohet | Mund të jetë e nevojshme për një dritare orbitale |
 
 Një renditje e mirë gjeometrikisht nuk garanton një itinerar të realizueshëm. Edhe kur dy transferime janë individualisht të realizueshme, mund të mos kombinohen kronologjikisht. Prandaj renditja dhe orari duhet të optimizohen së bashku.
+
 ---
 
 <a name="orbita"></a>
@@ -261,6 +265,7 @@ $$
 $$
 
 Nëse kufiri tejkalon pragun përkatës, çifti mund të eliminohet pa zgjidhur problemin e Lambert-it. Kalimi i këtij testi është vetëm kusht i nevojshëm, jo provë që ekziston një transferim i realizueshëm në një epokë të caktuar.
+
 ---
 
 <a name="formulimi"></a>
@@ -291,6 +296,7 @@ Transferimet me $\Delta v\leq100\ \mathrm{m/s}$ janë normale; deri në pesë tr
 Kohëzgjatja mund të ndahet në kohë fluturimi dhe kohë pritjeje, duke përfshirë vonesën fillestare:
 
 $$T_{flight}=\sum_{i=0}^{N-2}\tau_i,\qquad T_{wait}=d_0+\sum_{i=0}^{N-3}(d_{i+1}-d_i-\tau_i),\qquad T=T_{flight}+T_{wait}.$$
+
 ---
 
 <a name="metodologjia"></a>
@@ -376,6 +382,7 @@ Përdorim $N$ për numrin e objekteve, $B$ për buxhetin e përjashtimeve (këtu
 Për DP me lookup konstant, faktori $\log M$ hiqet nga puna e tranzicioneve, por duhet llogaritur kostoja e ndërtimit dhe ruajtjes së tabelave. Një rrjet naiv me $L$ epoka të mundshme të nisjes dhe mbërritjes për të gjitha çiftet ka $O(N^2L^2)$ kombinime. Kostoja e një zgjidhjeje numerike Lambert dhe ndërtimi i bankave nuk përfshihen në kufijtë e tabelës për kërkimin kombinatorik.
 
 Për Easy, kontraktimi i 40 objekteve individuale dhe tri blloqeve të brendshme e ul numrin potencial të maskave nga $2^{49}$ në $2^{43}$, pra me faktor 64; kjo nuk nënkupton automatikisht përshpejtim 64 herë në praktikë. Kërkimi dykahësh gjithashtu ka kosto bashkimi të maskave komplementare. Për Medium, ndarja në grupe më të vogla shmang tabelën globale $2^{181}$, por kufizon familjen e bashkësive të përfaqësuara në DAG. Prerjet dhe dominimi reduktojnë gjendjet faktike, jo kompleksitetin eksponencial në rastin më të keq.
+
 ---
 
 <a name="easy"></a>
@@ -428,21 +435,22 @@ Rafinimi i dritareve kohore, rivlerësimi i kolonave dhe bashkimi i prefikseve m
 | Përjashtimet sipas evaluatorit | 5/5 |
 | Δv maksimal sipas evaluatorit [m/s] | 599.999970001 |
 
-![Historia e optimizimit Easy](plots/easy_convergence.png)
+![Historia e optimizimit Easy](docs/figures/easy_convergence.png)
 
 *Figura 1. Historia e optimizimit Easy.*
 
-![Shpërndarja e Δv për Easy](plots/easy_delta_v.png)
+![Shpërndarja e Δv për Easy](docs/figures/easy_delta_v.png)
 
 *Figura 2. Shpërndarja e Δv për Easy.*
 
-![Orbitat dhe renditja e vizitave Easy](plots/easy_orbits_3d.png)
+![Orbitat dhe renditja e vizitave Easy](docs/figures/easy_orbits_3d.png)
 
 *Figura 3. Orbitat dhe renditja e vizitave Easy.*
 
 Kërkimet e përfunduara për afatet 101.653, 105 dhe 107.5 ditë nuk gjetën bashkim të realizueshëm në bankat e përdorura. Kjo nuk përjashton ekzistencën e zgjidhjeve më të mira në hapësirën e vazhdueshme të kohëve. Në një fazë të rafinimit, u konstatuan tetë dallime numerike mbi 0.0002 m/s ndërmjet llogaritjeve native dhe PyKEP; të gjitha 15,167 rreshtat e atij feedback-u u rivlerësuan me evaluatorin origjinal para ripërdorimit. Shih edhe kufizimin e kontrollit numerik alternativ në [seksionin e validimit](#validimi).
 
-**Kodi dhe dokumentimi:** [`easy_subset_composition/`](algorithms/core/easy_subset_composition/README.md) · [`fragment_join.py`](algorithms/core/easy_subset_composition/fragment_join.py) · [`window_calendar.py`](algorithms/core/easy_subset_composition/window_calendar.py) · [`SUMMARY.md`](algorithms/core/easy_subset_composition/SUMMARY.md) · [Validimi i rekordit](algorithms/core/easy_subset_composition/final/official-validation.json).
+**Kodi dhe dokumentimi:** [`easy_subset_composition/`](easy_subset_composition/README.md) · [`fragment_join.py`](easy_subset_composition/fragment_join.py) · [`window_calendar.py`](easy_subset_composition/window_calendar.py) · [`SUMMARY.md`](easy_subset_composition/SUMMARY.md) · [Validimi i rekordit](easy_subset_composition/final/official-validation.json).
+
 ---
 
 <a name="medium"></a>
@@ -502,21 +510,22 @@ Hyrja në grupin e mesëm të brendshëm ndodh në ditën 61.275625, kundrejt di
 | Ndarja fikse | 147.419623940 |
 | Ndarja e përbashkët (DAG) | **146.730489028** |
 
-![Historia e optimizimit Medium](plots/medium_convergence.png)
+![Historia e optimizimit Medium](docs/figures/medium_convergence.png)
 
 *Figura 4. Historia e optimizimit Medium.*
 
-![Shpërndarja e Δv për Medium](plots/medium_delta_v.png)
+![Shpërndarja e Δv për Medium](docs/figures/medium_delta_v.png)
 
 *Figura 5. Shpërndarja e Δv për Medium.*
 
-![Orbitat dhe renditja e vizitave Medium](plots/medium_orbits_3d.png)
+![Orbitat dhe renditja e vizitave Medium](docs/figures/medium_orbits_3d.png)
 
 *Figura 6. Orbitat dhe renditja e vizitave Medium.*
 
 Kërkimet për afatin 146.402 ditë nuk prodhuan zgjidhje të plotë në modelet e testuara. Kërkimet e dritareve me renditje fikse bënë 435,793 thirrje të Lambert-it në 84 dritare të nominuara pa gjetur ngjarje të re të pranueshme. Përmirësimi vendimtar erdhi nga ndryshimi i përbashkët i renditjes dhe i pikave të kalimit ndërmjet shtresave.
 
-**Kodi dhe dokumentimi:** [`medium_ordered_merge/`](algorithms/core/medium_ordered_merge/README.md) · [`campaign.py`](algorithms/core/medium_ordered_merge/campaign.py) · [Përmbledhja e fushatës](algorithms/core/medium_ordered_merge/final/SUMMARY.md) · [Validimi i rekordit](algorithms/core/medium_ordered_merge/final/official-validation.json).
+**Kodi dhe dokumentimi:** [`medium_ordered_merge/`](medium_ordered_merge/README.md) · [`campaign.py`](medium_ordered_merge/campaign.py) · [Përmbledhja e fushatës](medium_ordered_merge/final/SUMMARY.md) · [Validimi i rekordit](medium_ordered_merge/final/official-validation.json).
+
 ---
 
 <a name="hard"></a>
@@ -555,19 +564,20 @@ Në linjën historike që çoi te rekordi, rindërtimi sipas fazës dhe riparimi
 | Përjashtimet | 5/5 |
 | Δv maksimal [m/s] | 599.999988001 |
 
-![Historia e optimizimit Hard](plots/hard_convergence.png)
+![Historia e optimizimit Hard](docs/figures/hard_convergence.png)
 
 *Figura 7. Historia e optimizimit Hard.*
 
-![Shpërndarja e Δv për Hard](plots/hard_delta_v.png)
+![Shpërndarja e Δv për Hard](docs/figures/hard_delta_v.png)
 
 *Figura 8. Shpërndarja e Δv për Hard.*
 
-![Orbitat dhe renditja e vizitave Hard](plots/hard_orbits_3d.png)
+![Orbitat dhe renditja e vizitave Hard](docs/figures/hard_orbits_3d.png)
 
 *Figura 9. Orbitat dhe renditja e vizitave Hard.*
 
-**Dokumentimi i solver-it:** [`hard_solver/README.md`](algorithms/core/hard_solver/README.md). Kodi [`solver.py`](algorithms/core/hard_solver/solver.py), [`repair.py`](algorithms/core/hard_solver/repair.py) dhe [`terminal.py`](algorithms/core/hard_solver/terminal.py) përmban metodat e kërkimit. Opsioni 5 i menysë ekzekuton rafinimin Joint Clock nga zgjidhja aktuale, me buxhet të kufizuar.
+**Dokumentimi i solver-it:** [`hard_solver/README.md`](hard_solver/README.md). Kodi [`solver.py`](hard_solver/solver.py), [`repair.py`](hard_solver/repair.py) dhe [`terminal.py`](hard_solver/terminal.py) përmban metodat e kërkimit. Opsioni 5 i menysë ekzekuton rafinimin Joint Clock nga zgjidhja aktuale, me buxhet të kufizuar.
+
 ---
 
 <a name="rezultatet"></a>
@@ -581,17 +591,17 @@ Në linjën historike që çoi te rekordi, rindërtimi sipas fazës dhe riparimi
 | Medium | 200.891561 | 146.730489 | 54.161072 | 26.96% |
 | Hard | 528.250500 | 313.882783 | 214.367717 | 40.58% |
 
-Reduktimi relativ llogaritet me $100(T_{ref}-T_{final})/T_{ref}$. Pikat historike janë milestone të dokumentuara, jo iteracione me intervale të barabarta kohore; jo të gjitha kanë kaluar auditin strikt të versionit përfundimtar. Të dhënat e grafikëve gjenden në [`convergence_milestones.csv`](plots/convergence_milestones.csv).
+Reduktimi relativ llogaritet me $100(T_{ref}-T_{final})/T_{ref}$. Pikat historike janë milestone të dokumentuara, jo iteracione me intervale të barabarta kohore; jo të gjitha kanë kaluar auditin strikt të versionit përfundimtar. Të dhënat e grafikëve gjenden në [`convergence_milestones.csv`](docs/figures/convergence_milestones.csv).
 
 ### Progresi dhe përbërja kohore e misionit
 
-![Progresi i misioneve](plots/mission_progress.png)
+![Progresi i misioneve](docs/figures/mission_progress.png)
 
 *Figura 10. Progresi i misioneve.*
 
 Grafiku paraqet epokën e mbërritjes në funksion të përqindjes së objekteve të vizituara. Ai tregon ndryshimet në ritmin e vizitave përgjatë itinerarit; nuk është grafik i kohës së ekzekutimit të algoritmit.
 
-![Koha e fluturimit dhe pritjes](plots/mission_time_breakdown.png)
+![Koha e fluturimit dhe pritjes](docs/figures/mission_time_breakdown.png)
 
 *Figura 11. Koha e fluturimit dhe pritjes.*
 
@@ -612,6 +622,7 @@ Këto janë matje të një ekzekutimi konkret, jo benchmark i krahasueshëm i tr
 ### Krahasimi orientues me leaderboard-in
 
 Në listën referuese të përdorur gjatë kërkimeve, rezultati 107.787689 i Easy do të renditej i katërti dhe rezultati 146.730489 i Medium do të renditej i treti. Pragjet referuese për Easy (vendi i tretë: 101.653 ditë) dhe Medium (vendi i parë: 146.402 ditë) nuk u arritën. Ky është krahasim me një listë të furnizuar gjatë projektit, jo konfirmim i renditjes aktuale, dorëzimit zyrtar ose pranimit nga leaderboard-i i ESA-së. Nuk deklarohet pozicion i Hard pa të dhëna krahasuese.
+
 ---
 
 <a name="gpu"></a>
@@ -626,7 +637,7 @@ Gjenerimi i kandidatëve të transferimit mund të paralelizohet sepse shumë ko
 | Easy | 536,250 | 74.071 | 56.501 | 1.311× |
 | Medium | 536,250 | 70.326 | 55.872 | 1.259× |
 
-![CPU kundrejt GPU për filtrimin gjeometrik](plots/cpu_gpu_screening.png)
+![CPU kundrejt GPU për filtrimin gjeometrik](docs/figures/cpu_gpu_screening.png)
 
 *Figura 12. CPU kundrejt GPU për filtrimin gjeometrik.*
 
@@ -639,7 +650,7 @@ Këto matje krahasojnë të njëjtën ngarkesë të filtrimit, jo tërë zgjidh�
 | Easy global | 909,659,155 | 220.794 |
 | Medium pilot | 152,678,124 | 36.169 |
 
-![Performanca e provave Lambert](plots/gpu_lambert_throughput.png)
+![Performanca e provave Lambert](docs/figures/gpu_lambert_throughput.png)
 
 *Figura 13. Performanca e provave Lambert.*
 
@@ -656,13 +667,14 @@ Numri i provave përfshin rastet numerikisht të pazgjidhura. Në fushatën glob
 | Mospërputhje në numrin e degëve | 0 | 0 |
 | Gabimi maksimal i raportuar në Δv [m/s] | $1.54\times10^{-9}$ | $1.54\times10^{-9}$ |
 
-![Benchmark numerik Lambert në dy GPU](plots/gpu_lambert_dec7_benchmark.png)
+![Benchmark numerik Lambert në dy GPU](docs/figures/gpu_lambert_dec7_benchmark.png)
 
 *Figura 14. Benchmark numerik Lambert në dy GPU.*
 
 Shuma e normave individuale të dy pajisjeve është rreth **2.713 milionë vlerësime/s**. U kryen gjithsej 5,242,880 vlerësime dhe koha totale, përfshirë kompilimin, ishte 10.226741 s. Nëse përdoret kjo kohë totale, norma fund-më-fund e këtij benchmark-u është rreth 0.513 milionë vlerësime/s. Nuk raportohet përshpejtim Lambert ndaj CPU-së pa një matje identike në CPU. Gabimi i mostrës nuk garanton saktësinë e çdo transferimi të mundshëm.
 
-Burimet e matjeve: [`gpu_benchmark_measurements.csv`](plots/gpu_benchmark_measurements.csv) dhe [`benchmark.json`](algorithms/core/medium_ordered_merge/kaggle-benchmark-results/benchmark.json). Punët e reja private të prodhimit në GPU mbetën në radhë pa rezultate; nuk u atribuohen rekorde të reja.
+Burimet e matjeve: [`gpu_benchmark_measurements.csv`](docs/figures/gpu_benchmark_measurements.csv) dhe [`benchmark.json`](medium_ordered_merge/kaggle-benchmark-results/benchmark.json). Punët e reja private të prodhimit në GPU mbetën në radhë pa rezultate; nuk u atribuohen rekorde të reja.
+
 ---
 
 <a name="vizualizimet"></a>
@@ -672,13 +684,14 @@ Vizualizimet statike dhe interaktive llogarisin pozicionet e objekteve në epoka
 
 | Instanca | Figura statike | Vizualizimi interaktiv |
 |:--|:--|:--|
-| Easy | [PNG](plots/easy_orbits_3d.png) | [HTML](plots/easy_orbits_3d.html) |
-| Medium | [PNG](plots/medium_orbits_3d.png) | [HTML](plots/medium_orbits_3d.html) |
-| Hard | [PNG](plots/hard_orbits_3d.png) | [HTML](plots/hard_orbits_3d.html) |
+| Easy | [PNG](docs/figures/easy_orbits_3d.png) | [HTML](docs/figures/easy_orbits_3d.html) |
+| Medium | [PNG](docs/figures/medium_orbits_3d.png) | [HTML](docs/figures/medium_orbits_3d.html) |
+| Hard | [PNG](docs/figures/hard_orbits_3d.png) | [HTML](docs/figures/hard_orbits_3d.html) |
 
 Për HTML-të, shkarkoni skedarin dhe hapeni në shfletues. Mund të rrotulloni modelin, të zmadhoni, të inspektoni objektet dhe të animoni progresin e misionit me kontrollet Play, Pause, Reset dhe slider-in kohor. Plotly është i integruar në HTML dhe mund të përdoret offline.
 
 **Shënim fizik:** vijat e ndërprera lidhin skematikisht pozicionet e vizitave; ato nuk janë trajektoret e propagimit të mjetit hapësinor ndërmjet takimeve. Animacioni paraqet progresin e takimeve të planifikuara, jo lëvizjen e vazhdueshme në trajektoret Lambert.
+
 ---
 
 <a name="validimi"></a>
@@ -701,6 +714,7 @@ python -B main.py --instance all --mode validate --require-strict
 ```
 
 SHA-256 i gjeneruar gjatë validimit mund të përdoret për të identifikuar saktësisht versionin e secilit skedar. Skedarët burimorë të rezultateve janë [`solutions/easy.json`](solutions/easy.json), [`solutions/medium.json`](solutions/medium.json) dhe [`solutions/hard.json`](solutions/hard.json).
+
 ---
 
 <a name="perfundimet"></a>
@@ -724,6 +738,7 @@ Duhet dalluar ndërmjet tri niveleve: (1) rivlerësimi i një zgjidhjeje të rua
 Rezultatet ilustrojnë rëndësinë e shfrytëzimit të strukturës së problemit përpara zgjerimit të kërkimit. Në Easy, kontraktimi i grupeve të brendshme dhe bashkimi i nënbashkësive komplementare integruan më mirë kufizimet orbitale dhe kohore. Në Medium, optimizimi i përbashkët i ndarjeve, endpoint-eve dhe epokave të kalimeve mundësoi përmirësimin më të madh të fushatës së fundit. Në Hard, dekompozimi dhe kërkimi i kufizuar bënë të mundur trajtimin e një itinerari me më shumë se një mijë objekte.
 
 Projekti demonstron se kombinimi i filtrimit fizik, strukturave të përshtatshme të të dhënave, programimit dinamik dhe kërkimit heuristik mund të japë zgjidhje konkurruese sipas kriterit të evaluatorit, edhe kur kërkimi global është llogaritësisht i papërballueshëm. Zhvillimet e mëtejshme mund të synojnë mostrimin adaptiv të dritareve, bankat persistente, profile më të pasura, kontrollin e degëve Lambert dhe paralelizimin e kërkimit, si dhe vizualizimin e trajektoreve fizike të transferimit.
+
 ---
 
 <a name="referencat"></a>
@@ -735,6 +750,5 @@ Projekti demonstron se kombinimi i filtrimit fizik, strukturave të përshtatshm
 - [SciPy](https://scipy.org/), [NumPy](https://numpy.org/) — llogaritje shkencore dhe optimizim numerik.
 - [NetworkX](https://networkx.org/) — analiza e strukturave të grafeve.
 - [Matplotlib](https://matplotlib.org/), [Plotly](https://plotly.com/python/) — vizualizimi i të dhënave dhe orbitave.
-- Dokumentimi teknik i projektit: [Easy](algorithms/core/easy_subset_composition/README.md), [Medium](algorithms/core/medium_ordered_merge/README.md), [Hard](algorithms/core/hard_solver/README.md) dhe [launcher-i](algorithms/core/docs/LAUNCHER.md).
+- Dokumentimi teknik i projektit: [Easy](easy_subset_composition/README.md), [Medium](medium_ordered_merge/README.md), [Hard](hard_solver/README.md) dhe [launcher-i](docs/LAUNCHER.md).
 
-Përkufizimet, të dhënat dhe evaluatorët origjinalë të ESA-së janë baza e këtij projekti. Gjatë zhvillimit dhe dokumentimit është përdorur edhe asistencë nga mjete të inteligjencës artificiale. Rezultatet e raportuara dallojnë matjet e ekzekutuara, kandidatët e refuzuar dhe kufizimet e metodave; rekordet përfundimtare janë kontrolluar me evaluatorin origjinal të projektit.
