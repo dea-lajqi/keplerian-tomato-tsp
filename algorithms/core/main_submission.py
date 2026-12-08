@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""KTTSP launcher: validate packaged solutions or run bounded timing searches."""
+from __future__ import annotations
+import argparse
+from collections import Counter
+from decimal import Decimal
+import hashlib
+import json
+import math
+from pathlib import Path
+import random
+import runpy
+import sys
+import time
+from uuid import uuid4
+
+ROOT = Path(__file__).resolve().parent
+SPECS = {
+    'easy': (49, 'esa_evaluation/spoc-4-keplerian-tomato-traveling-salesperson-small-1782203910047.py', '../../solutions/easy.json'),
+    'medium': (181, 'esa_evaluation/spoc-4-keplerian-tomato-traveling-salesperson-medium-1782203984713.py', '../../solutions/medium.json'),
+    'hard': (1051, 'hard_solver/esa_large_original.py', '../../solutions/hard.json'),
+}
+
+
+def load_evaluator(name):
+    import pykep
+    if getattr(pykep, 'version', None) != '2.6.4':
+        raise RuntimeError('Use the existing PyKEP 2.6.4 environment.')
+    n, evaluator, _ = SPECS[name]
+    udp = runpy.run_path(str(ROOT / evaluator))['udp']
+    expected = ROOT / 'data/spoc4/kttsp/problems' / (name + '.kttsp')
+    if udp.n_tomatoes != n or Path(udp.file_path).resolve() != expected.resolve():
+        raise ValueError('Wrong ESA instance loaded')
+    return udp
+
+
+def decode(raw, n):
+    """Normalize both supported formats, checking any redundant fields."""
+    sol = raw.get('solution', raw.get('sol', raw))
+    path = sol.get('path', raw.get('path'))
+    if not isinstance(path, list) or len(path) != n or any(type(x) is not int for x in path) or sorted(path) != list(range(n)):
+        raise ValueError('Invalid zero-based permutation')
+    if 'path' in raw and raw['path'] != path:
+        raise ValueError('Inconsistent path fields')
+    rows = raw.get('transfers', sol.get('transfers'))
+    if rows is not None:
+        if len(rows) != n-1 or any(len(r) < 4 or list(r[:2]) != path[i:i+2] for i,r in enumerate(rows)):
+            raise ValueError('Transfer endpoints do not match path')
+        dep, tof = [r[2] for r in rows], [r[3] for r in rows]
+        if ('dep' in sol and sol['dep'] != dep) or ('tof' in sol and sol['tof'] != tof):
+            raise ValueError('Inconsistent timing fields')
+    else:
+        dep, tof = sol['dep'], sol['tof']
+    if len(dep) != n-1 or len(tof) != n-1:
+        raise ValueError('Invalid timing vector lengths')
+    if any(type(v) not in (int,float) or not math.isfinite(v) for v in dep+tof):
+        raise ValueError('Nonfinite or nonnumeric time')
+    return {'path': path, 'dep': list(map(float,dep)), 'tof': list(map(float,tof))}
+
+
+def audit(udp, sol):
+    p,d,t = sol['path'],sol['dep'],sol['tof']
+    n = udp.n_tomatoes
+    if len(p)!=n or len(d)!=n-1 or len(t)!=n-1 or any(type(v) is not int for v in p) or sorted(p)!=list(range(n)):
+        raise ValueError('Invalid solution dimensions or permutation')
+    if any(not math.isfinite(v) for v in d+t):
+        raise ValueError('Nonfinite timing')
+    if any(a<0 or b<udp.min_tof or a+b>udp.max_time for a,b in zip(d,t)):
+        raise ValueError('Mission timing outside instance bounds')
+    fit = list(map(float,udp.fitness(d+t+p)))
+    dvs = [float(udp.compute_transfer(a,b,x,y)) for a,b,x,y in zip(p,p[1:],d,t)]
+    if not all(math.isfinite(v) and v>=0 for v in dvs) or len(fit)!=5 or not all(math.isfinite(v) for v in fit):
+        raise ValueError('Invalid evaluator output')
+    waits = [d[i+1]-(d[i]+t[i]) for i in range(n-2)]
+    exact = [Decimal(str(d[i+1]))-Decimal(str(d[i]))-Decimal(str(t[i])) for i in range(n-2)]
+    extras = sum(v>udp.dv_threshold for v in dvs)
+    cap = udp.dv_threshold_exception
+    esa = (fit[1:4]==[0.,0.,0.] and fit[4]<=0 and abs(fit[0]-(d[-1]+t[-1]))<=1e-8)
+    strict = esa and min(waits,default=0)>=0 and min(exact,default=0)>=0 and max(dvs)<=cap and extras<=udp.n_dv_exception
+    return {'fitness':fit,'esa_valid':esa,'strict_valid':strict,'visited':n,
+            'exceptions':extras,'exception_budget':udp.n_dv_exception,'max_dv_m_s':max(dvs),
+            'negative_waits_float':sum(v<0 for v in waits),
+            'negative_waits_decimal':sum(v<0 for v in exact),
+            'max_overlap_seconds':max(0.,-min(waits,default=0.),-float(min(exact,default=0)))*86400,
+            'exception_cap_excess_m_s':max(0.,max(dvs)-cap)}, dvs
+
+
+def read_record(name, file=None):
+    file = Path(file) if file else ROOT / SPECS[name][2]
+    raw = file.read_bytes()
+    sol = decode(json.loads(raw), SPECS[name][0])
+    return file, sol, hashlib.sha256(raw).hexdigest()
+
+
+def replay(name,file=None):
+    file,sol,digest = read_record(name,file)
+    udp = load_evaluator(name)
+    result,_ = audit(udp,sol)
+    print(json.dumps({'instance':name,'record':str(file),'sha256':digest,**result},indent=2),flush=True)
+    return result
+
+
+def candidate_schedule(sol):
+    """Remove only tiny chronology roundoff from NEW candidate schedules."""
+    p,d,t = sol['path'],list(sol['dep']),list(sol['tof'])
+    for i in range(1,len(d)):
+        end = d[i-1]+t[i-1]
+        exact = Decimal(str(d[i-1]))+Decimal(str(t[i-1]))
+        if d[i]<end or Decimal(str(d[i]))<exact:
+            if max(end-d[i],float(exact-Decimal(str(d[i]))))>1e-9:
+                return None
+            d[i]=max(d[i],end)
+            while Decimal(str(d[i]))<exact:
+                d[i]=math.nextafter(d[i],math.inf)
+    return {'path':list(p),'dep':d,'tof':t}
+
+
+def search(args):
+    name=args.instance
+    file,sol,_=read_record(name,args.solution)
+    udp=load_evaluator(name)
+    seed,dvs=audit(udp,sol)
+    if not seed['esa_valid']:
+        raise ValueError('Seed rejected by ESA')
+    print('SEED',name,seed['fitness'], 'strict',seed['strict_valid'],flush=True)
+    out=Path(args.out) if args.out else ROOT/'runs'/(name+'-'+uuid4().hex[:12])
+    out.mkdir(parents=True,exist_ok=True)
+    start=time.monotonic(); deadline=start+args.seconds
+    best=seed['fitness'][0]; counts=Counter(); records=[]
+    rng=random.Random(args.rng_seed)
+
+    def publish(candidate):
+        nonlocal best
+        counts['candidate_callbacks']+=1
+        if time.monotonic()>=deadline:
+            return False
+        candidate=candidate_schedule(candidate)
+        if candidate is None or candidate['dep'][-1]+candidate['tof'][-1]>=best-1e-9:
+            return False
+        counts['replays']+=1
+        try:
+            result,measured=audit(load_evaluator(name),candidate)
+        except ValueError:
+            return False
+        if not result['strict_valid'] or result['fitness'][0]>=best-1e-9:
+            return False
+        best=result['fitness'][0]
+        p=candidate['path']
+        rows=[[a,b,d,t,dv] for a,b,d,t,dv in zip(p,p[1:],candidate['dep'],candidate['tof'],measured)]
+        target=out/f'{name}_{best:.12f}_{uuid4().hex[:12]}.json'
+        payload={'solution':candidate,'path':p,'transfers':rows,'arrival_day':best,
+                 'exceptions':result['exceptions'],'validation':result,
+                 'provenance':{'method':'bounded_existing_joint_timing','seed':str(file)}}
+        tmp=target.with_suffix('.tmp')
+        tmp.write_text(json.dumps(payload,indent=2,allow_nan=False)+'\n')
+        tmp.replace(target);records.append(str(target))
+        print('RECORD',best,target,flush=True)
+        return True
+
+    if name=='easy':
+        from focus_easy import refine_joint
+        from pareto_easy import BudgetExpired
+        rows=tuple((a,b,d,t,dv) for a,b,d,t,dv in zip(sol['path'],sol['path'][1:],sol['dep'],sol['tof'],dvs))
+        def callback(legs):
+            return publish({'path':sol['path'],'dep':[r[2] for r in legs],'tof':[r[3] for r in legs]})
+        try:
+            counts['attempts']+=1
+            refine_joint(udp,rows,deadline,callback,0.05,rng,False)
+        except BudgetExpired:
+            pass
+    else:
+        from medium_coupled.run import solve, Paused
+        try:
+            counts['attempts']+=1
+            solve(udp,sol,0,.20,0.,deadline,publish,counts)
+        except Paused:
+            pass
+    print('DONE',json.dumps({'instance':name,'mode':args.mode,'best':best,'seed_score':seed['fitness'][0],
+                             'elapsed_search_seconds':round(time.monotonic()-start,3),'counts':dict(counts),'records':records}),flush=True)
+    return 0
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--instance',choices=['all',*SPECS],default='all')
+    parser.add_argument('--mode',choices=['validate','demo','optimize'],default='validate')
+    parser.add_argument('--solution',type=Path,help='Override pinned record for one instance')
+    parser.add_argument('--seconds',type=float,default=20,help='Soft search budget, excludes seed replay')
+    parser.add_argument('--out',type=Path,help='Directory for NEW records only')
+    parser.add_argument('--rng-seed',type=int,default=42)
+    parser.add_argument('--require-strict',action='store_true',help='Return failure for any strict deviation during validation')
+    args=parser.parse_args(argv)
+    if args.instance=='all' and args.solution:
+        parser.error('--solution requires one instance')
+    if args.mode!='validate':
+        if (args.instance,args.mode) not in [('easy','demo'),('medium','optimize')]:
+            parser.error('Supported search modes: easy demo and medium optimize; Hard is read-only')
+        if not math.isfinite(args.seconds) or args.seconds<=0:
+            parser.error('--seconds must be positive and finite')
+        try:
+            return search(args)
+        except (ImportError,OSError,ValueError,RuntimeError) as e:
+            print(f'ERROR: {type(e).__name__}: {e}',file=sys.stderr);return 1
+    failed=False
+    for name in SPECS if args.instance=='all' else [args.instance]:
+        try:
+            r=replay(name,args.solution)
+            failed |= not r['esa_valid'] or (args.require_strict and not r['strict_valid'])
+        except (ImportError,OSError,ValueError,RuntimeError,KeyError,TypeError) as e:
+            print(f'ERROR {name}: {type(e).__name__}: {e}',file=sys.stderr);failed=True
+    return int(failed)
+
+
+if __name__=='__main__':
+    raise SystemExit(main())
