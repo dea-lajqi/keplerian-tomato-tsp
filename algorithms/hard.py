@@ -10,5 +10,5 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if not any(a == "--mode" or a.startswith("--mode=") for a in args):
         args = ["--mode", "demo", *args]
-    entry = Path(__file__).resolve().parent / "core" / "main.py"
+    entry = Path(__file__).resolve().parents[1] / "main.py"
     os.execv(sys.executable, [sys.executable, "-B", str(entry), "--instance", "hard", *args])

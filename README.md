@@ -174,13 +174,13 @@ keplerian-tomato-tsp/
 ├── plots/                       # Grafikat dhe HTML interaktive 3D
 ├── problems/                    # Tri instancat origjinale
 ├── solutions/                   # Tri zgjidhjet finale
-├── main.py                      # Hyrja kryesore
+├── main.py                      # Programi kryesor i plotë
 ├── environment.yml
 ├── README.md
 └── .gitignore
 ```
 
-**Organizimi i versionit për dorëzim.** Komanda `python main.py` ekzekutohet nga rrënja e repository-t. Hyrjet për Easy, Medium dhe Hard janë në `algorithms/`; implementimet dhe modulet ndihmëse ruhen në `algorithms/core/`. Zgjidhjet, problemet dhe figurat gjenden direkt në rrënjë. Evaluatorët origjinalë përdorin kopjet identike të instancave në strukturën e tyre të brendshme. Rrugët e eksperimenteve historike interpretohen nga `algorithms/core/`. Për testet përdoret `(cd algorithms/core && python -B -m unittest discover -s tests -v)`. Versioni i plotë para pastrimit, me skriptet dhe rezultatet historike të gjurmuara, ruhet në [commit-in `2bcdae7`](https://github.com/dea-lajqi/keplerian-tomato-tsp/tree/2bcdae7ca4a181f9943c90d45cf675742b98a748). Disa eksperimente të vjetra dhe rezultate të ndërmjetme nuk përfshihen në versionin aktual; riprodhimi i tyre mund të kërkojë edhe banka dhe checkpoint-e lokale që nuk kanë qenë të gjurmuara në Git. Demonstrimet e shkurtra nuk janë riprodhim i plotë i fushatave historike.
+**Organizimi i versionit për dorëzim.** Komanda `python main.py` ekzekutohet nga rrënja e repository-t. [Kodi i plotë i programit kryesor](main.py) është në rrënjë; `algorithms/core/main.py` ruhet vetëm për kompatibilitet me skriptet historike. Hyrjet për Easy, Medium dhe Hard janë në `algorithms/`; implementimet dhe modulet ndihmëse ruhen në `algorithms/core/`. Zgjidhjet, problemet dhe figurat gjenden direkt në rrënjë. Evaluatorët origjinalë përdorin kopjet identike të instancave në strukturën e tyre të brendshme. Rrugët e eksperimenteve historike interpretohen nga `algorithms/core/`. Për testet përdoret `(cd algorithms/core && python -B -m unittest discover -s tests -v)`. Versioni i plotë para pastrimit, me skriptet dhe rezultatet historike të gjurmuara, ruhet në [commit-in `2bcdae7`](https://github.com/dea-lajqi/keplerian-tomato-tsp/tree/2bcdae7ca4a181f9943c90d45cf675742b98a748). Disa eksperimente të vjetra dhe rezultate të ndërmjetme nuk përfshihen në versionin aktual; riprodhimi i tyre mund të kërkojë edhe banka dhe checkpoint-e lokale që nuk kanë qenë të gjurmuara në Git. Demonstrimet e shkurtra nuk janë riprodhim i plotë i fushatave historike.
 
 **Ekzekutimi sipas instancës:** `python algorithms/easy.py --seconds 5`, `python algorithms/medium.py --seconds 5` dhe `python algorithms/hard.py --seconds 20`.
 

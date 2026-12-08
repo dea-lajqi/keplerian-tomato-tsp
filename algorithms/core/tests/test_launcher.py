@@ -139,7 +139,7 @@ class LauncherControls(unittest.TestCase):
         import time
 
         parent,child=pty.openpty()
-        process=subprocess.Popen([sys.executable,'-B',str(main.ROOT/'main.py')],stdin=child,stdout=child,
+        process=subprocess.Popen([sys.executable,'-B',str(main.ROOT.parent.parent/'main.py')],stdin=child,stdout=child,
                                  stderr=child,cwd=main.ROOT)
         os.close(child)
         output=bytearray()
