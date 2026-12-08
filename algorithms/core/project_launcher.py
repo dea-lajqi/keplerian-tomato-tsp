@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 import hashlib
+import zipfile
 from copy import copy
 from uuid import uuid4
 
@@ -241,8 +242,14 @@ def hard_search(args):
 
 
 def open_saved_path(path):
-    """Open a checked-in HTML file or figures folder with the desktop application."""
+    """Open a saved figure, unpacking an archived HTML visualization if needed."""
     path = path.resolve()
+    if not path.exists() and path.name in {
+            'easy_orbits_3d.html', 'medium_orbits_3d.html', 'hard_orbits_3d.html'}:
+        archive = path.parent / 'orbits_3d.zip'
+        if archive.is_file():
+            with zipfile.ZipFile(archive) as bundle:
+                path.write_bytes(bundle.read(path.name))
     if not path.exists():
         raise FileNotFoundError(f'Missing saved visualization: {path}')
     if os.name == 'nt':

@@ -11,7 +11,7 @@ python -B main.py --help
 python -B main.py
 ```
 
-The last command opens the menu in an interactive terminal. Options 3–5 run short Easy, Medium and Hard algorithm searches from the packaged records without manual bank paths. Option 6 opens the existing figures/HTML under `../../plots/`; it does not regenerate them. Advanced search, fresh plot generation and archived benchmarks remain available through the CLI. Without a terminal, it performs the original non-interactive validation of all packaged solutions. Each invocation reads the current files in `../../solutions/`. Timing statistics come from the actual departure and flight vectors. The results view does not reuse a cached validation verdict.
+The last command opens the menu in an interactive terminal. Options 3–5 run short Easy, Medium and Hard algorithm searches from the packaged records without manual bank paths. Option 6 opens the existing figures under `../../plots/` and extracts HTML files on demand from `orbits_3d.zip`; it does not regenerate them. Advanced search, fresh plot generation and archived benchmarks remain available through the CLI. Without a terminal, it performs the original non-interactive validation of all packaged solutions. Each invocation reads the current files in `../../solutions/`. Timing statistics come from the actual departure and flight vectors. The results view does not reuse a cached validation verdict.
 
 ## Commands
 

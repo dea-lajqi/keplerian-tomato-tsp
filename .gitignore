@@ -534,3 +534,6 @@ kaggle.json
 /small_v2.py
 /test_small_v2.py
 /utils_users.py
+
+# Extracted interactive visualizations
+/plots/*_orbits_3d.html

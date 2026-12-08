@@ -688,7 +688,7 @@ Vizualizimet statike dhe interaktive llogarisin pozicionet e objekteve në epoka
 | Medium | [PNG](docs/figures/medium_orbits_3d.png) | [HTML](docs/figures/medium_orbits_3d.html) |
 | Hard | [PNG](docs/figures/hard_orbits_3d.png) | [HTML](docs/figures/hard_orbits_3d.html) |
 
-Për HTML-të, shkarkoni skedarin dhe hapeni në shfletues. Mund të rrotulloni modelin, të zmadhoni, të inspektoni objektet dhe të animoni progresin e misionit me kontrollet Play, Pause, Reset dhe slider-in kohor. Plotly është i integruar në HTML dhe mund të përdoret offline.
+Për HTML-të, shkarkoni [arkivin ZIP](plots/orbits_3d.zip), ekstraktoni skedarët dhe hapini në shfletues. Opsioni 6 në `main.py` i ekstrakton automatikisht sipas nevojës. Mund të rrotulloni modelin, të zmadhoni, të inspektoni objektet dhe të animoni progresin e misionit me kontrollet Play, Pause, Reset dhe slider-in kohor. Plotly është i integruar në HTML dhe mund të përdoret offline.
 
 **Shënim fizik:** vijat e ndërprera lidhin skematikisht pozicionet e vizitave; ato nuk janë trajektoret e propagimit të mjetit hapësinor ndërmjet takimeve. Animacioni paraqet progresin e takimeve të planifikuara, jo lëvizjen e vazhdueshme në trajektoret Lambert.
 
