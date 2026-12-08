@@ -435,15 +435,15 @@ Rafinimi i dritareve kohore, rivlerësimi i kolonave dhe bashkimi i prefikseve m
 | Përjashtimet sipas evaluatorit | 5/5 |
 | Δv maksimal sipas evaluatorit [m/s] | 599.999970001 |
 
-![Historia e optimizimit Easy](docs/figures/easy_convergence.png)
+![Historia e optimizimit Easy](plots/easy_convergence.png)
 
 *Figura 1. Historia e optimizimit Easy.*
 
-![Shpërndarja e Δv për Easy](docs/figures/easy_delta_v.png)
+![Shpërndarja e Δv për Easy](plots/easy_delta_v.png)
 
 *Figura 2. Shpërndarja e Δv për Easy.*
 
-![Orbitat dhe renditja e vizitave Easy](docs/figures/easy_orbits_3d.png)
+![Orbitat dhe renditja e vizitave Easy](plots/easy_orbits_3d.png)
 
 *Figura 3. Orbitat dhe renditja e vizitave Easy.*
 
@@ -510,15 +510,15 @@ Hyrja në grupin e mesëm të brendshëm ndodh në ditën 61.275625, kundrejt di
 | Ndarja fikse | 147.419623940 |
 | Ndarja e përbashkët (DAG) | **146.730489028** |
 
-![Historia e optimizimit Medium](docs/figures/medium_convergence.png)
+![Historia e optimizimit Medium](plots/medium_convergence.png)
 
 *Figura 4. Historia e optimizimit Medium.*
 
-![Shpërndarja e Δv për Medium](docs/figures/medium_delta_v.png)
+![Shpërndarja e Δv për Medium](plots/medium_delta_v.png)
 
 *Figura 5. Shpërndarja e Δv për Medium.*
 
-![Orbitat dhe renditja e vizitave Medium](docs/figures/medium_orbits_3d.png)
+![Orbitat dhe renditja e vizitave Medium](plots/medium_orbits_3d.png)
 
 *Figura 6. Orbitat dhe renditja e vizitave Medium.*
 
@@ -564,15 +564,15 @@ Në linjën historike që çoi te rekordi, rindërtimi sipas fazës dhe riparimi
 | Përjashtimet | 5/5 |
 | Δv maksimal [m/s] | 599.999988001 |
 
-![Historia e optimizimit Hard](docs/figures/hard_convergence.png)
+![Historia e optimizimit Hard](plots/hard_convergence.png)
 
 *Figura 7. Historia e optimizimit Hard.*
 
-![Shpërndarja e Δv për Hard](docs/figures/hard_delta_v.png)
+![Shpërndarja e Δv për Hard](plots/hard_delta_v.png)
 
 *Figura 8. Shpërndarja e Δv për Hard.*
 
-![Orbitat dhe renditja e vizitave Hard](docs/figures/hard_orbits_3d.png)
+![Orbitat dhe renditja e vizitave Hard](plots/hard_orbits_3d.png)
 
 *Figura 9. Orbitat dhe renditja e vizitave Hard.*
 
@@ -595,13 +595,13 @@ Reduktimi relativ llogaritet me $100(T_{ref}-T_{final})/T_{ref}$. Pikat historik
 
 ### Progresi dhe përbërja kohore e misionit
 
-![Progresi i misioneve](docs/figures/mission_progress.png)
+![Progresi i misioneve](plots/mission_progress.png)
 
 *Figura 10. Progresi i misioneve.*
 
 Grafiku paraqet epokën e mbërritjes në funksion të përqindjes së objekteve të vizituara. Ai tregon ndryshimet në ritmin e vizitave përgjatë itinerarit; nuk është grafik i kohës së ekzekutimit të algoritmit.
 
-![Koha e fluturimit dhe pritjes](docs/figures/mission_time_breakdown.png)
+![Koha e fluturimit dhe pritjes](plots/mission_time_breakdown.png)
 
 *Figura 11. Koha e fluturimit dhe pritjes.*
 
@@ -637,7 +637,7 @@ Gjenerimi i kandidatëve të transferimit mund të paralelizohet sepse shumë ko
 | Easy | 536,250 | 74.071 | 56.501 | 1.311× |
 | Medium | 536,250 | 70.326 | 55.872 | 1.259× |
 
-![CPU kundrejt GPU për filtrimin gjeometrik](docs/figures/cpu_gpu_screening.png)
+![CPU kundrejt GPU për filtrimin gjeometrik](plots/cpu_gpu_screening.png)
 
 *Figura 12. CPU kundrejt GPU për filtrimin gjeometrik.*
 
@@ -650,7 +650,7 @@ Këto matje krahasojnë të njëjtën ngarkesë të filtrimit, jo tërë zgjidh�
 | Easy global | 909,659,155 | 220.794 |
 | Medium pilot | 152,678,124 | 36.169 |
 
-![Performanca e provave Lambert](docs/figures/gpu_lambert_throughput.png)
+![Performanca e provave Lambert](plots/gpu_lambert_throughput.png)
 
 *Figura 13. Performanca e provave Lambert.*
 
@@ -667,7 +667,7 @@ Numri i provave përfshin rastet numerikisht të pazgjidhura. Në fushatën glob
 | Mospërputhje në numrin e degëve | 0 | 0 |
 | Gabimi maksimal i raportuar në Δv [m/s] | $1.54\times10^{-9}$ | $1.54\times10^{-9}$ |
 
-![Benchmark numerik Lambert në dy GPU](docs/figures/gpu_lambert_dec7_benchmark.png)
+![Benchmark numerik Lambert në dy GPU](plots/gpu_lambert_dec7_benchmark.png)
 
 *Figura 14. Benchmark numerik Lambert në dy GPU.*
 
@@ -684,9 +684,9 @@ Vizualizimet statike dhe interaktive llogarisin pozicionet e objekteve në epoka
 
 | Instanca | Figura statike | Vizualizimi interaktiv |
 |:--|:--|:--|
-| Easy | [PNG](docs/figures/easy_orbits_3d.png) | [HTML](docs/figures/easy_orbits_3d.html) |
-| Medium | [PNG](docs/figures/medium_orbits_3d.png) | [HTML](docs/figures/medium_orbits_3d.html) |
-| Hard | [PNG](docs/figures/hard_orbits_3d.png) | [HTML](docs/figures/hard_orbits_3d.html) |
+| Easy | [PNG](plots/easy_orbits_3d.png) | [HTML ne ZIP](plots/orbits_3d.zip) |
+| Medium | [PNG](plots/medium_orbits_3d.png) | [HTML ne ZIP](plots/orbits_3d.zip) |
+| Hard | [PNG](plots/hard_orbits_3d.png) | [HTML ne ZIP](plots/orbits_3d.zip) |
 
 Për HTML-të, shkarkoni [arkivin ZIP](plots/orbits_3d.zip), ekstraktoni skedarët dhe hapini në shfletues. Opsioni 6 në `main.py` i ekstrakton automatikisht sipas nevojës. Mund të rrotulloni modelin, të zmadhoni, të inspektoni objektet dhe të animoni progresin e misionit me kontrollet Play, Pause, Reset dhe slider-in kohor. Plotly është i integruar në HTML dhe mund të përdoret offline.
 
